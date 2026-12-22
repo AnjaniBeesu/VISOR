@@ -87,7 +87,7 @@ def registered_image_count(model_path: Path) -> int | None:
         return None
 
     output = f"{result.stdout or ''}\n{result.stderr or ''}"
-    match = re.search(r"Registered images:\\s*(\\d+)", output, re.IGNORECASE)
+    match = re.search(r"Registered images:\s*(\d+)", output, re.IGNORECASE)
     if match is None:
         return None
 
