@@ -140,7 +140,7 @@ The tree above highlights the main application and community files; additional a
 
 ## Configuration
 
-See [Environment Configuration](docs/ENVIRONMENT.md) and [.env.example](.env.example). The current environment variables are:
+See [System Requirements](docs/SYSTEM_REQUIREMENTS.md), [Environment Configuration](docs/ENVIRONMENT.md) and [.env.example](.env.example). The current environment variables are:
 
 - `VITE_API_BASE_URL` — frontend API base URL.
 - `VISOR_DATA_DIR` — backend job and artifact storage directory.
