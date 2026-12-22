@@ -105,6 +105,60 @@ The Colab notebook and automated hand-off are not implemented yet. Until they ar
 - V1 exports vertex-coloured GLB geometry; it does not yet produce photorealistic texture atlases or Gaussian splats.
 - The current API stores job metadata and artifacts on local disk and is not ready for public multi-user use.
 
-## Stack
+## Project structure
 
-Vite, Three.js, FastAPI, FFmpeg, OpenCV, COLMAP, Open3D, Docker, GitHub and Vercel.
+```text
+VISOR/
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.yml
+│   │   ├── feature_request.yml
+│   │   └── config.yml
+│   └── PULL_REQUEST_TEMPLATE.md
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   └── worker.py
+│   ├── Dockerfile
+│   └── requirements.txt
+├── docs/
+│   ├── ARCHITECTURE.md
+│   └── ENVIRONMENT.md
+├── public/
+├── src/
+├── .env.example
+├── .gitignore
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── SECURITY.md
+├── docker-compose.yml
+└── package.json
+```
+
+The tree above highlights the main application and community files; additional assets and frontend files may exist under `public/` and `src/`.
+
+## Configuration
+
+See [Environment Configuration](docs/ENVIRONMENT.md) and [.env.example](.env.example). The current environment variables are:
+
+- `VITE_API_BASE_URL` — frontend API base URL.
+- `VISOR_DATA_DIR` — backend job and artifact storage directory.
+- `VISOR_WORKERS` — local reconstruction worker thread count.
+- `VISOR_CORS_ORIGINS` — comma-separated allowed browser origins.
+
+Never put secrets in `VITE_*` variables because they are exposed to browser code.
+
+## Architecture
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the component breakdown, request flow, API surface, compute boundary and current trust limitations.
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Bug reports and feature requests can be submitted using the GitHub issue templates. Community participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+For suspected security vulnerabilities, follow [SECURITY.md](SECURITY.md) and do not open a public issue.
+
+## License
+
+VISOR is licensed under the [Apache License, Version 2.0](LICENSE). Copyright 2026 Anjani Beesu.
