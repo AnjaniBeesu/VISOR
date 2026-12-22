@@ -1,0 +1,57 @@
+name: Feature request
+description: Suggest an improvement or new capability for VISOR.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What user need or limitation would this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behaviour or capability you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe other approaches or workarounds.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Project area
+      options:
+        - Frontend / UX
+        - API / Backend
+        - Video processing
+        - Computer vision
+        - 3D reconstruction
+        - GPU / Compute workflow
+        - Viewer / Export
+        - Documentation
+        - Testing
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Expected outcome / acceptance criteria
+      description: How could maintainers verify that this request is complete?
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submission checks
+      options:
+        - label: I searched existing issues and discussions.
+          required: true
+        - label: This request is in scope for VISOR.
+          required: true
