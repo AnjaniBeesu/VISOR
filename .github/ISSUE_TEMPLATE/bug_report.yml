@@ -1,0 +1,80 @@
+name: Bug report
+description: Report a reproducible problem in VISOR.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before submitting, search existing issues and make sure you do not include private videos, credentials or personal data.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the problem clearly.
+      placeholder: A concise description of the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: List the exact steps and input conditions.
+      placeholder: |
+        1. Start the API...
+        2. Upload...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component
+      options:
+        - Frontend
+        - API / Backend
+        - Video validation
+        - Frame extraction
+        - OpenCV
+        - COLMAP / SfM
+        - Dense reconstruction
+        - Open3D / Meshing
+        - GLB export
+        - Three.js viewer
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, CPU, RAM, GPU, Python and Node versions, Docker version, as relevant.
+      placeholder: Windows 11, 8 GB RAM, Intel Iris Xe...
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Remove tokens, private paths and personal data before sharing.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submission checks
+      options:
+        - label: I searched existing issues.
+          required: true
+        - label: I removed secrets and personal data from this report.
+          required: true
