@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import traceback
@@ -66,6 +67,61 @@ def extract_frames(video: Path, frames_dir: Path) -> list[Path]:
     return kept
 
 
+def registered_image_count(model_path: Path) -> int | None:
+    """Return the number of registered images in a readable COLMAP model.
+
+    COLMAP's model_analyzer understands both text and binary sparse models.
+    Invalid models are ignored by returning None.
+    """
+    try:
+        result = subprocess.run(
+            ["colmap", "model_analyzer", "--path", str(model_path)],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+    if result.returncode != 0:
+        return None
+
+    output = f"{result.stdout or ''}\n{result.stderr or ''}"
+    match = re.search(r"Registered images:\s*(\d+)", output, re.IGNORECASE)
+    if match is None:
+        return None
+
+    count = int(match.group(1))
+    return count if count > 0 else None
+
+
+def select_best_sparse_model(sparse_dir: Path) -> Path:
+    """Select the valid COLMAP sparse model with the most registered images.
+
+    Ties are resolved by directory name so selection is deterministic.
+    """
+    if not sparse_dir.is_dir():
+        raise RuntimeError("COLMAP did not create a sparse reconstruction directory.")
+
+    candidates: list[tuple[int, str, Path]] = []
+    for model_path in sorted(
+        (path for path in sparse_dir.iterdir() if path.is_dir()),
+        key=lambda path: path.name,
+    ):
+        count = registered_image_count(model_path)
+        if count is not None:
+            candidates.append((count, model_path.name, model_path))
+
+    if not candidates:
+        raise RuntimeError(
+            "COLMAP did not produce any usable sparse reconstruction model "
+            "with registered images. Try recording a video with more overlapping views."
+        )
+
+    # Highest image count wins; alphabetical name is the deterministic tie-breaker.
+    return min(candidates, key=lambda item: (-item[0], item[1]))[2]
+
+
 def build_glb(point_cloud_path: Path, mesh_path: Path, glb_path: Path) -> dict[str, int]:
     import open3d as o3d
 
@@ -122,10 +178,7 @@ def run_reconstruction(job_id: str, video: Path, folder: Path, writer: Callable)
                message="Estimating camera positions and building the sparse point cloud.")
         run(["colmap", "mapper", "--database_path", str(database), "--image_path", str(frames_dir),
              "--output_path", str(sparse_dir)], timeout=3600)
-        sparse_models = sorted(p for p in sparse_dir.iterdir() if p.is_dir())
-        if not sparse_models:
-            raise RuntimeError("COLMAP could not estimate camera poses. Capture overlapping views with slower movement and good lighting.")
-        sparse_model = sparse_models[0]
+        sparse_model = select_best_sparse_model(sparse_dir)
 
         update(job_id, folder, writer, progress=62, stage="Undistorting images",
                message="Preparing calibrated images for dense reconstruction.")
