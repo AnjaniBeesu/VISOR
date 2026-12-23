@@ -85,6 +85,7 @@ def health() -> dict[str, Any]:
         "engine": "COLMAP + OpenCV + Open3D",
         "colmap_available": shutil.which("colmap") is not None,
         "ffmpeg_available": shutil.which("ffmpeg") is not None,
+        "ffprobe_available": shutil.which("ffprobe") is not None,
     }
 
 
@@ -117,6 +118,14 @@ async def create_job(video: UploadFile = File(...)) -> JobCreateResponse:
 
     try:
         metadata = probe_video(input_path)
+    except OSError as exc:
+        # FFprobe is a server dependency. If it cannot be launched, this is
+        # an infrastructure problem rather than an invalid uploaded video.
+        shutil.rmtree(folder, ignore_errors=True)
+        raise HTTPException(
+            status_code=503,
+            detail="Video validation is unavailable because FFprobe could not be started.",
+        ) from exc
     except (ValueError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
         shutil.rmtree(folder, ignore_errors=True)
         raise HTTPException(status_code=422, detail=str(exc)) from exc
