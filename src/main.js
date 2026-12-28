@@ -90,6 +90,16 @@ const modelResetButton = document.querySelector('#resetModelView');
 
 modelResetButton.addEventListener('click', () => viewerReset?.());
 
+function resetOrbitControls(controls) {
+  const dampingEnabled = controls.enableDamping;
+  controls.enableDamping = false;
+  try {
+    controls.reset();
+  } finally {
+    controls.enableDamping = dampingEnabled;
+  }
+}
+
 function showUploadError(message) {
   jobPanel.hidden = false;
   document.querySelector('#jobTitle').textContent = 'Check your video';
@@ -239,7 +249,7 @@ async function mountModelViewer(url) {
     controls.saveState();
     viewerReset = () => {
       if (version !== viewerVersion) return;
-      controls.reset();
+      resetOrbitControls(controls);
     };
     modelResetButton.disabled = false;
   }, undefined, error => {

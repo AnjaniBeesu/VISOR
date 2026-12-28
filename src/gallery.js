@@ -69,6 +69,16 @@ let animationFrame;
 let resizeObserver;
 let resetView;
 
+function resetOrbitControls(controls) {
+  const dampingEnabled = controls.enableDamping;
+  controls.enableDamping = false;
+  try {
+    controls.reset();
+  } finally {
+    controls.enableDamping = dampingEnabled;
+  }
+}
+
 function disposeViewer() {
   resetView = null;
   document.querySelector('#resetSampleModelView').disabled = true;
@@ -133,7 +143,7 @@ async function loadSample() {
     controls.target.set(0, 0, 0);
     controls.update();
     controls.saveState();
-    resetView = () => controls.reset();
+    resetView = () => resetOrbitControls(controls);
     document.querySelector('#resetSampleModelView').disabled = false;
 
     const resize = () => {
