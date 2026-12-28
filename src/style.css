@@ -108,6 +108,8 @@ footer>span{font-size:8px}
 .upload-card input{display:none}
 .upload-button{display:inline-flex;gap:28px;align-items:center;background:#0E3CBD;padding:14px 20px;font:10px 'DM Mono',monospace;letter-spacing:.12em;cursor:pointer}
 .upload-button span{font-size:15px}
+.upload-actions{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.existing-videos-button{border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff}
 .upload-specs{display:flex;gap:15px;flex-wrap:wrap;justify-content:center;margin-top:28px;font:8px 'DM Mono',monospace;letter-spacing:.1em;color:#777}
 .upload-hint{max-width:430px!important;font-size:10px!important;line-height:1.8;margin:18px 0 0!important}
 .upload-side{display:flex;flex-direction:column;justify-content:center;gap:22px;padding:12px 0}
