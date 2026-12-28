@@ -84,6 +84,11 @@ const uploadButton = document.querySelector('.upload-button');
 let activeJob = null;
 let pollTimer = null;
 let viewerCleanup = null;
+let viewerReset = null;
+let viewerVersion = 0;
+const modelResetButton = document.querySelector('#resetModelView');
+
+modelResetButton.addEventListener('click', () => viewerReset?.());
 
 function showUploadError(message) {
   jobPanel.hidden = false;
@@ -192,7 +197,12 @@ async function showModel(job) {
 
 async function mountModelViewer(url) {
   const host = document.querySelector('#modelViewer');
-  if (viewerCleanup) viewerCleanup();
+  const version = ++viewerVersion;
+  const previousCleanup = viewerCleanup;
+  viewerCleanup = null;
+  if (previousCleanup) previousCleanup();
+  viewerReset = null;
+  modelResetButton.disabled = true;
   host.innerHTML = '';
   const scene3D = new THREE.Scene();
   scene3D.background = new THREE.Color(0x080a10);
@@ -212,6 +222,7 @@ async function mountModelViewer(url) {
   controls.dampingFactor = 0.06;
   const loader = new GLTFLoader();
   loader.load(url, gltf => {
+    if (version !== viewerVersion) return;
     const object = gltf.scene;
     const box = new THREE.Box3().setFromObject(object);
     const center = box.getCenter(new THREE.Vector3());
@@ -225,7 +236,16 @@ async function mountModelViewer(url) {
     camera.updateProjectionMatrix();
     controls.target.set(0, 0, 0);
     controls.update();
+    controls.saveState();
+    viewerReset = () => {
+      if (version !== viewerVersion) return;
+      controls.reset();
+    };
+    modelResetButton.disabled = false;
   }, undefined, error => {
+    if (version !== viewerVersion) return;
+    viewerReset = null;
+    modelResetButton.disabled = true;
     host.innerHTML = '<div class="viewer-placeholder">MODEL COULD NOT BE LOADED. DOWNLOAD THE GLB TO INSPECT IT.</div>';
     console.error(error);
   });
@@ -240,6 +260,11 @@ async function mountModelViewer(url) {
   };
   window.addEventListener('resize', resize);
   viewerCleanup = () => {
+    if (version === viewerVersion) {
+      viewerVersion += 1;
+      viewerReset = null;
+      modelResetButton.disabled = true;
+    }
     cancelAnimationFrame(frame);
     window.removeEventListener('resize', resize);
     controls.dispose();
@@ -270,4 +295,5 @@ document.querySelector('#newJobButton').addEventListener('click', () => {
   jobPanel.hidden = true;
   document.querySelector('#upload').scrollIntoView({ behavior: 'smooth' });
   if (viewerCleanup) viewerCleanup();
+  viewerCleanup = null;
 });

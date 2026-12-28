@@ -17,9 +17,12 @@ The sample gallery provides an interactive browser-based GLB viewer.
 ## Viewer controls
 
 - Load 3D Sample: Loads the remote GLB model.
+- Reset View: Returns the loaded model to its initial camera position, target and zoom after orbit, pan or zoom interactions.
 - Drag: Rotate the model.
 - Scroll: Zoom in and out.
 - Download GLB: Opens the source model download.
+
+To manually verify the view reset, load the sample, orbit, pan or zoom it, then activate Reset View with a pointer or keyboard. The model should return to its starting view. The stage demo's separate `RESET ↺` control should still return its reconstruction slider to VIDEO.
 
 ## Asset handling
 
