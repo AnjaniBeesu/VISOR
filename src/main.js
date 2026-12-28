@@ -196,12 +196,17 @@ async function mountModelViewer(url) {
   host.innerHTML = '';
   const scene3D = new THREE.Scene();
   scene3D.background = new THREE.Color(0x080a10);
-  const camera = new THREE.PerspectiveCamera(45, host.clientWidth / 420, 0.01, 10000);
+  const initialWidth = Math.max(host.clientWidth, 1);
+  const initialHeight = Math.max(host.clientHeight, 260);
+  const camera = new THREE.PerspectiveCamera(45, initialWidth / initialHeight, 0.01, 10000);
   camera.position.set(3, 2.4, 4);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(host.clientWidth, 420);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(initialWidth, initialHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.domElement.setAttribute('aria-label', 'Interactive 3D model viewer. Drag to rotate and use touch gestures to explore.');
+  renderer.domElement.setAttribute('role', 'img');
+  renderer.domElement.tabIndex = 0;
   host.append(renderer.domElement);
   scene3D.add(new THREE.HemisphereLight(0xc9d8ff, 0x252b3b, 2.1));
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -234,13 +239,19 @@ async function mountModelViewer(url) {
   animate();
   const resize = () => {
     const width = host.clientWidth;
-    camera.aspect = width / 420;
+    const height = host.clientHeight;
+    if (!width || !height) return;
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(width, 420);
+    renderer.setSize(width, height, false);
   };
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(host);
   window.addEventListener('resize', resize);
+  resize();
   viewerCleanup = () => {
     cancelAnimationFrame(frame);
+    resizeObserver.disconnect();
     window.removeEventListener('resize', resize);
     controls.dispose();
     renderer.dispose();
