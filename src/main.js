@@ -3,6 +3,7 @@ import './gallery.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { resetOrbitControls } from './resetOrbitControls.js';
 
 const slider = document.querySelector('#progressSlider');
 const scene = document.querySelector('#scene');
@@ -89,16 +90,6 @@ let viewerVersion = 0;
 const modelResetButton = document.querySelector('#resetModelView');
 
 modelResetButton.addEventListener('click', () => viewerReset?.());
-
-function resetOrbitControls(controls) {
-  const dampingEnabled = controls.enableDamping;
-  controls.enableDamping = false;
-  try {
-    controls.reset();
-  } finally {
-    controls.enableDamping = dampingEnabled;
-  }
-}
 
 function showUploadError(message) {
   jobPanel.hidden = false;

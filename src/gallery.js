@@ -1,6 +1,7 @@
 ﻿import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { resetOrbitControls } from './resetOrbitControls.js';
 
 const MODEL_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/GlassVaseFlowers/glTF-Binary/GlassVaseFlowers.glb';
 
@@ -68,16 +69,6 @@ let controls;
 let animationFrame;
 let resizeObserver;
 let resetView;
-
-function resetOrbitControls(controls) {
-  const dampingEnabled = controls.enableDamping;
-  controls.enableDamping = false;
-  try {
-    controls.reset();
-  } finally {
-    controls.enableDamping = dampingEnabled;
-  }
-}
 
 function disposeViewer() {
   resetView = null;
