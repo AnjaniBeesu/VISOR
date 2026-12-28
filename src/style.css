@@ -217,3 +217,272 @@ footer>span{font-size:8px}
   .gallery-card { grid-template-columns: 1fr; padding: 18px; }
   .gallery-viewer { height: 340px; min-height: 300px; }
 }
+
+
+/* VISOR-36: responsive safeguards for upload, status and 3D viewer */
+html,
+body {
+  width: 100%;
+  min-width: 320px;
+  overflow-x: clip;
+}
+
+#app,
+.upload-section,
+.upload-layout,
+.upload-card,
+.upload-side,
+.job-panel,
+.model-result,
+.model-viewer,
+.sample-gallery,
+.gallery-card,
+.gallery-card-info,
+.gallery-viewer {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.upload-card,
+.job-panel,
+.gallery-card {
+  overflow-wrap: anywhere;
+}
+
+.job-heading,
+.job-meta,
+.model-result-head {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.job-heading h3,
+.job-state,
+.model-result-head > *,
+.job-message,
+.job-error {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.model-viewer {
+  width: 100%;
+  height: clamp(260px, 52vw, 420px);
+  min-height: 260px;
+}
+
+.model-viewer canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+}
+
+.gallery-viewer {
+  min-width: 0;
+}
+
+.gallery-viewer canvas {
+  max-width: 100%;
+}
+
+.upload-button,
+.new-job-button,
+.gallery-actions button {
+  min-height: 44px;
+}
+
+@media (min-width: 761px) and (max-width: 1024px) {
+  #app {
+    padding-left: 4vw;
+    padding-right: 4vw;
+  }
+
+  .nav-links {
+    gap: 20px;
+  }
+
+  .upload-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .upload-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .privacy-note {
+    grid-column: 1 / -1;
+  }
+
+  .gallery-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    padding: 22px;
+  }
+
+  .gallery-viewer {
+    height: clamp(300px, 42vw, 420px);
+    min-height: 300px;
+  }
+}
+
+@media (max-width: 760px) {
+  #app {
+    width: 100%;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .brand {
+    letter-spacing: .1em;
+  }
+
+  .hero-title-wrap {
+    min-height: clamp(220px, 62vw, 340px);
+  }
+
+  h1 {
+    font-size: clamp(64px, 17vw, 120px);
+    overflow-wrap: anywhere;
+  }
+
+  .demo-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .demo-note {
+    padding-bottom: 0;
+  }
+
+  .scene-topline {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .scene-status {
+    min-width: 0;
+  }
+
+  .stage-description {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .stage-description p {
+    min-width: 0;
+    flex: 1 1 180px;
+  }
+
+  .stage-description button {
+    min-height: 44px;
+    padding: 10px;
+  }
+
+  .upload-card {
+    min-width: 0;
+    padding: 20px 14px;
+  }
+
+  .upload-button {
+    justify-content: center;
+    gap: 14px;
+    max-width: 100%;
+  }
+
+  .job-heading {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .job-state {
+    white-space: normal;
+  }
+
+  .job-meta {
+    gap: 10px 16px;
+    line-height: 1.6;
+  }
+
+  .frame-results {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .model-result-head {
+    align-items: flex-start;
+    line-height: 1.6;
+  }
+
+  .model-viewer {
+    height: clamp(240px, 68vw, 340px);
+    min-height: 240px;
+  }
+
+  .viewer-placeholder {
+    min-height: 240px;
+    height: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .sample-gallery {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .gallery-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 18px;
+  }
+
+  .gallery-card-info h3 {
+    font-size: clamp(20px, 6vw, 25px);
+    overflow-wrap: anywhere;
+  }
+
+  .gallery-viewer {
+    width: 100%;
+    height: clamp(260px, 78vw, 340px);
+    min-height: 260px;
+  }
+
+  .gallery-actions {
+    gap: 12px;
+  }
+
+  .gallery-actions button {
+    max-width: 100%;
+  }
+
+  .gallery-viewer-placeholder {
+    min-height: 260px;
+  }
+}
+
+@media (max-width: 360px) {
+  #app {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .job-panel {
+    padding: 14px;
+  }
+
+  .scene-coordinates {
+    font-size: 6px;
+    letter-spacing: .04em;
+  }
+
+  .range-ticks {
+    font-size: 6px;
+  }
+
+  .gallery-card {
+    padding: 12px;
+  }
+}
