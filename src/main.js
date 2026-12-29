@@ -61,16 +61,45 @@ ticks.forEach((tick,i)=>tick.addEventListener('click',()=>{
 
 // Subtle pointer parallax keeps the scene feeling like a physical surface.
 scene.addEventListener('pointermove', event => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const rect=scene.getBoundingClientRect();
-  const x=(event.clientX-rect.left)/rect.width-.5;
-  const y=(event.clientY-rect.top)/rect.height-.5;
-  model.querySelector('.architecture-model').style.transform='rotateX('+(y*-3)+'deg) rotateY('+(x*4)+'deg)';
-});
-scene.addEventListener('pointerleave',()=>{model.querySelector('.architecture-model').style.transform='';});
+  if (
+    event.pointerType === 'touch' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) return;
 
-document.querySelector('.menu-button').addEventListener('click',()=>{
-  document.querySelector('.nav-links').classList.toggle('menu-open');
+  const rect = scene.getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width - 0.5;
+  const y = (event.clientY - rect.top) / rect.height - 0.5;
+
+  model.querySelector('.architecture-model').style.transform =
+    'rotateX(' + (y * -3) + 'deg) rotateY(' + (x * 4) + 'deg)';
+});
+
+scene.addEventListener('pointerleave', () => {
+  model.querySelector('.architecture-model').style.transform = '';
+});
+
+const menuButton = document.querySelector('.menu-button');
+const navLinks = document.querySelector('.nav-links');
+
+menuButton.setAttribute('aria-expanded', 'false');
+
+menuButton.addEventListener('click', () => {
+  const isOpen = navLinks.classList.toggle('menu-open');
+  menuButton.setAttribute('aria-expanded', String(isOpen));
+});
+
+navLinks.querySelectorAll('a').forEach(link => {
+  link.addEventListener('click', () => {
+    navLinks.classList.remove('menu-open');
+    menuButton.setAttribute('aria-expanded', 'false');
+  });
+});
+
+document.addEventListener('click', event => {
+  if (!menuButton.contains(event.target) && !navLinks.contains(event.target)) {
+    navLinks.classList.remove('menu-open');
+    menuButton.setAttribute('aria-expanded', 'false');
+  }
 });
 
 render(0);
@@ -259,9 +288,6 @@ async function mountModelViewer(url) {
   };
 }
 
-uploadButton.addEventListener('click', event => {
-  if (!videoInput.files?.length) return;
-});
 videoInput.addEventListener('change', () => { if (videoInput.files?.[0]) uploadVideo(videoInput.files[0]); });
 dropZone.addEventListener('dragover', event => { event.preventDefault(); dropZone.classList.add('dragging'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
