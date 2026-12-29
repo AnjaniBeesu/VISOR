@@ -84,7 +84,19 @@ A good pull request should:
 
 ## Testing
 
-Run the checks relevant to your change. At minimum, frontend changes should pass `npm run build`. Backend changes should include reproducible test steps; automated backend test coverage is still evolving.
+Run the checks relevant to your change. At minimum, frontend changes should pass `npm run build`. Backend changes should pass the backend unit tests and include reproducible steps for anything the tests do not cover.
+
+Run the backend unit tests with Python 3.10, 3.11 or 3.12:
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+FFmpeg, FFprobe, COLMAP and Open3D are replaced by stand-ins in these tests, so they need no GPU, Docker, external tools or sample videos. Passing them does not show that a reconstruction stage works.
 
 For reconstruction changes, report whether you tested:
 - Video validation and frame extraction.
