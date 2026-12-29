@@ -28,7 +28,7 @@ The repository currently contains a Vite/Three.js frontend and a FastAPI reconst
 2. The API accepts MP4 and MOV extensions, streams the upload to a per-job directory and enforces a 250 MB limit.
 3. The API uses ffprobe to inspect duration, resolution and frame rate. The current validation rules require 30–120 seconds, at least 720 pixels on the shorter image dimension, and 15–60 FPS.
 4. The API creates job metadata and submits the reconstruction worker to a local thread pool.
-5. The worker extracts frames with FFmpeg, then uses OpenCV to reject unreadable, blurry and near-duplicate frames. It currently retains at least 20 usable frames and caps the set at 180.
+5. The worker extracts frames with FFmpeg, then uses OpenCV to reject unreadable, blurry and near-duplicate frames. To compare each grayscale thumbnail with the last one kept, it subtracts the median pixel difference before measuring the mean absolute difference. This prevents a uniform brightness change from counting as a new view. At least 20 usable frames are required, and the set is capped at 180.
 6. COLMAP performs SIFT feature extraction, sequential matching and sparse mapping.
 7. COLMAP undistorts images, computes dense depth maps using PatchMatch stereo, fuses depth maps and generates a Poisson mesh.
 8. Open3D processes the mesh, transfers point-cloud colours to vertices where available, computes normals and simplifies large meshes.

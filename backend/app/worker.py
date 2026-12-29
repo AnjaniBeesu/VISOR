@@ -49,9 +49,13 @@ def extract_frames(video: Path, frames_dir: Path) -> list[Path]:
             continue
         # Remove near-identical consecutive frames while preserving camera coverage.
         thumb = cv2.resize(image, (64, 36))
-        if previous is not None and np.mean(cv2.absdiff(thumb, previous)) < 1.5:
-            path.unlink(missing_ok=True)
-            continue
+        if previous is not None:
+            # Use signed differences so brightening and dimming work equally.
+            # The median estimates the brightness shift shared by most pixels.
+            delta = thumb.astype(np.int16) - previous
+            if np.mean(np.abs(delta - np.median(delta))) < 1.5:
+                path.unlink(missing_ok=True)
+                continue
         previous = thumb
         kept.append(path)
     if len(kept) < 20:
