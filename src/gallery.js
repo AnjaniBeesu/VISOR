@@ -97,8 +97,14 @@ async function loadSample() {
     camera.position.set(3, 2, 4);
 
     renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.setAttribute(
+      'aria-label',
+      'Interactive sample 3D model viewer. Drag to rotate and use touch gestures to explore.'
+    );
+    renderer.domElement.tabIndex = 0;
+    renderer.domElement.style.touchAction = 'none';
     host.appendChild(renderer.domElement);
 
     scene.add(new THREE.HemisphereLight(0xdce8ff, 0x263044, 2));
@@ -109,6 +115,8 @@ async function loadSample() {
 
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.enablePan = true;
+    controls.enableZoom = true;
 
     const gltf = await new GLTFLoader().loadAsync(MODEL_URL);
     const object = gltf.scene;
