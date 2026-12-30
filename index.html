@@ -100,8 +100,8 @@
               <div class="upload-mark">↑</div>
               <h3>Drop your video here</h3>
               <p>or choose a file from your device</p>
-              <label class="upload-button" for="videoInput">SELECT VIDEO <span>↗</span></label>
-              <input id="videoInput" type="file" accept=".mp4,.mov,video/mp4,video/quicktime" />
+              <button class="upload-button" id="chooseVideoButton" type="button">SELECT VIDEO <span aria-hidden="true">↗</span></button>
+              <input id="videoInput" class="visually-hidden-input" type="file" accept=".mp4,.mov,video/mp4,video/quicktime" aria-label="Choose an MP4 or MOV video" />
               <div class="upload-specs"><span>MP4 / MOV</span><span>30–120 SEC</span><span>MAX 250 MB</span><span>MIN 720P</span></div>
               <p class="upload-hint">Walk slowly, keep the camera steady and capture overlapping views of the space. Avoid fast pans, blur and large moving objects.</p>
             </div>
@@ -112,7 +112,7 @@
               <div class="privacy-note">LOCAL TEST MODE · UPLOADED FILES ARE STORED BY THE RECONSTRUCTION API.</div>
             </div>
           </div>
-          <div class="job-panel" id="jobPanel" hidden>
+          <div class="job-panel" id="jobPanel" role="region" aria-label="Video reconstruction status" aria-live="polite" aria-atomic="false" hidden>
             <div class="job-heading"><div><span class="eyebrow">RECONSTRUCTION JOB</span><h3 id="jobTitle">Processing your environment</h3></div><span class="job-state" id="jobState">QUEUED</span></div>
             <div class="job-progress"><div id="jobProgressFill"></div></div>
             <div class="job-meta"><span id="jobStage">Waiting for worker</span><b id="jobPercent">0%</b></div>
