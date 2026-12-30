@@ -95,11 +95,24 @@ navLinks.querySelectorAll('a').forEach(link => {
   });
 });
 
+const closeNavigation = () => {
+  navLinks.classList.remove('menu-open');
+  menuButton.setAttribute('aria-expanded', 'false');
+};
+
 document.addEventListener('click', event => {
   if (!menuButton.contains(event.target) && !navLinks.contains(event.target)) {
-    navLinks.classList.remove('menu-open');
-    menuButton.setAttribute('aria-expanded', 'false');
+    closeNavigation();
   }
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeNavigation();
+});
+
+const desktopNavigation = window.matchMedia('(min-width: 761px)');
+desktopNavigation.addEventListener('change', event => {
+  if (event.matches) closeNavigation();
 });
 
 render(0);
@@ -109,7 +122,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').
 const videoInput = document.querySelector('#videoInput');
 const dropZone = document.querySelector('#dropZone');
 const jobPanel = document.querySelector('#jobPanel');
-const uploadButton = document.querySelector('.upload-button');
+const uploadButton = document.querySelector('#chooseVideoButton');
 let activeJob = null;
 let pollTimer = null;
 let viewerCleanup = null;
@@ -173,6 +186,7 @@ function showUploadError(message) {
   document.querySelector('#jobStage').textContent = 'Upload validation';
   document.querySelector('#jobMessage').textContent = message;
   document.querySelector('#jobError').hidden = true;
+  jobPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   document.querySelector('#jobProgressFill').style.width = '0%';
   document.querySelector('#jobPercent').textContent = '0%';
 }
@@ -537,8 +551,17 @@ async function mountModelViewer(url) {
   }
 }
 
+uploadButton.addEventListener('click', () => {
+  videoInput.click();
+});
+
 videoInput.addEventListener('change', () => {
-  if (videoInput.files?.[0]) uploadVideo(videoInput.files[0]);
+  const file = videoInput.files?.[0];
+  if (!file) return;
+
+  uploadVideo(file);
+  // Allow choosing the same file again after a validation or upload error.
+  videoInput.value = '';
 });
 
 dropZone.addEventListener('dragover', event => {
