@@ -1,6 +1,7 @@
 ﻿import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { resetOrbitControls } from './resetOrbitControls.js';
 
 const MODEL_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/GlassVaseFlowers/glTF-Binary/GlassVaseFlowers.glb';
 
@@ -37,6 +38,7 @@ section.innerHTML = `
       </div>
       <div class="gallery-actions">
         <button type="button" id="loadSampleModel">Load 3D Sample</button>
+        <button type="button" id="resetSampleModelView" class="viewer-reset-button" aria-label="Reset sample 3D model view" disabled>Reset View ↺</button>
         <a href="${MODEL_URL}" target="_blank" rel="noopener noreferrer"
            download="GlassVaseFlowers.glb">Download GLB</a>
       </div>
@@ -66,8 +68,12 @@ let renderer;
 let controls;
 let animationFrame;
 let resizeObserver;
+let resetView;
 
 function disposeViewer() {
+  resetView = null;
+  document.querySelector('#resetSampleModelView').disabled = true;
+
   if (animationFrame) cancelAnimationFrame(animationFrame);
   if (resizeObserver) resizeObserver.disconnect();
 
@@ -127,6 +133,9 @@ async function loadSample() {
 
     controls.target.set(0, 0, 0);
     controls.update();
+    controls.saveState();
+    resetView = () => resetOrbitControls(controls);
+    document.querySelector('#resetSampleModelView').disabled = false;
 
     const resize = () => {
       const width = host.clientWidth;
@@ -160,3 +169,4 @@ async function loadSample() {
 }
 
 document.querySelector('#loadSampleModel').addEventListener('click', loadSample);
+document.querySelector('#resetSampleModelView').addEventListener('click', () => resetView?.());

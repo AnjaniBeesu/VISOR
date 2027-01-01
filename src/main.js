@@ -3,6 +3,7 @@ import './gallery.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { resetOrbitControls } from './resetOrbitControls.js';
 
 const slider = document.querySelector('#progressSlider');
 const scene = document.querySelector('#scene');
@@ -84,7 +85,25 @@ const uploadButton = document.querySelector('.upload-button');
 let activeJob = null;
 let pollTimer = null;
 let viewerCleanup = null;
-let isPolling = false;
+let viewerReset = null;
+let viewerVersion = 0;
+let viewerLoadController = null;
+let jobGeneration = 0;
+// A superseded poll may still be parsing a model; it must not block the new job.
+let pollingGeneration = null;
+const modelResetButton = document.querySelector('#resetModelView');
+
+modelResetButton.addEventListener('click', () => viewerReset?.());
+
+function disposeModelViewer() {
+  viewerVersion += 1;
+  viewerLoadController?.abort();
+  viewerLoadController = null;
+  if (viewerCleanup) viewerCleanup();
+  viewerCleanup = null;
+  viewerReset = null;
+  modelResetButton.disabled = true;
+}
 
 async function readApiResponse(response) {
   try {
@@ -163,6 +182,7 @@ async function uploadVideo(file) {
     return;
   }
 
+  const generation = ++jobGeneration;
   clearInterval(pollTimer);
   activeJob = null;
 
@@ -181,10 +201,7 @@ async function uploadVideo(file) {
   document.querySelector('#frameResults').dataset.job = '';
   document.querySelector('#modelResult').hidden = true;
 
-  if (viewerCleanup) {
-    viewerCleanup();
-    viewerCleanup = null;
-  }
+  disposeModelViewer();
 
   const body = new FormData();
   body.append('video', file);
@@ -200,6 +217,7 @@ async function uploadVideo(file) {
     });
 
     const payload = await readApiResponse(response);
+    if (generation !== jobGeneration) return;
 
     if (!response.ok) {
       showUploadError(getApiErrorMessage(response.status, payload.detail));
@@ -212,12 +230,13 @@ async function uploadVideo(file) {
     }
 
     activeJob = payload.job_id;
-    await pollJob();
+    await pollJob(generation);
 
-    if (activeJob) {
-      pollTimer = setInterval(pollJob, 3000);
+    if (generation === jobGeneration && activeJob) {
+      pollTimer = setInterval(() => pollJob(generation), 3000);
     }
   } catch (error) {
+    if (generation !== jobGeneration) return;
     if (error.name === 'AbortError') {
       showUploadError('The upload took too long. Check your connection and try again.');
     } else {
@@ -256,21 +275,23 @@ function getReconstructionErrorMessage(error = '') {
   return 'Reconstruction could not be completed. Try a steadier video with more overlapping views, or try again later.';
 }
 
-async function pollJob() {
-  if (!activeJob || isPolling) return;
+async function pollJob(generation) {
+  if (generation !== jobGeneration || !activeJob || pollingGeneration === generation) return;
 
-  isPolling = true;
+  const jobId = activeJob;
+  pollingGeneration = generation;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
 
   try {
     const response = await fetch(
-      API_BASE + '/api/jobs/' + encodeURIComponent(activeJob),
+      API_BASE + '/api/jobs/' + encodeURIComponent(jobId),
       { signal: controller.signal }
     );
 
     const job = await readApiResponse(response);
+    if (generation !== jobGeneration || activeJob !== jobId) return;
 
     if (!response.ok) {
       if (response.status === 404) {
@@ -307,7 +328,7 @@ async function pollJob() {
     if (job.status === 'completed') {
       clearInterval(pollTimer);
       await showModel(job);
-      activeJob = null;
+      if (generation === jobGeneration && activeJob === jobId) activeJob = null;
     } else if (job.status === 'failed') {
       clearInterval(pollTimer);
 
@@ -317,6 +338,7 @@ async function pollJob() {
       activeJob = null;
     }
   } catch (error) {
+    if (generation !== jobGeneration || activeJob !== jobId) return;
     if (error.name === 'AbortError') {
       document.querySelector('#jobMessage').textContent =
         'The status check timed out. VISOR will try again automatically.';
@@ -326,7 +348,7 @@ async function pollJob() {
     }
   } finally {
     clearTimeout(timeout);
-    isPolling = false;
+    if (pollingGeneration === generation) pollingGeneration = null;
   }
 }
 function renderFrameGallery(job) {
@@ -360,12 +382,8 @@ async function showModel(job) {
 
 async function mountModelViewer(url) {
   const host = document.querySelector('#modelViewer');
-
-  if (viewerCleanup) {
-    viewerCleanup();
-    viewerCleanup = null;
-  }
-
+  disposeModelViewer();
+  const version = viewerVersion;
   host.innerHTML = '';
 
   let renderer;
@@ -374,6 +392,8 @@ async function mountModelViewer(url) {
   let resize;
 
   const showViewerError = message => {
+    if (frame) cancelAnimationFrame(frame);
+    if (resize) window.removeEventListener('resize', resize);
     if (renderer) renderer.dispose();
     if (controls) controls.dispose();
 
@@ -384,32 +404,36 @@ async function mountModelViewer(url) {
     host.append(placeholder);
   };
 
+  const controller = new AbortController();
+  viewerLoadController = controller;
   try {
-    const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30000);
 
     let response;
     let buffer;
 
-  try {
-    response = await fetch(url, { signal: controller.signal });
+    try {
+      response = await fetch(url, { signal: controller.signal });
 
-    if (!response.ok) {
-      if (response.status === 404) {
-        throw new Error('MODEL_MISSING');
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error('MODEL_MISSING');
+        }
+        throw new Error('MODEL_REQUEST_FAILED');
+      }
+
+      buffer = await response.arrayBuffer();
+    } finally {
+      clearTimeout(timeout);
     }
-    throw new Error('MODEL_REQUEST_FAILED');
-  }
+    if (version !== viewerVersion) return;
 
-  buffer = await response.arrayBuffer();
-} finally {
-  clearTimeout(timeout);
-}
     const loader = new GLTFLoader();
 
     const gltf = await new Promise((resolve, reject) => {
       loader.parse(buffer, '', resolve, reject);
     });
+    if (version !== viewerVersion) return;
 
     const scene3D = new THREE.Scene();
     scene3D.background = new THREE.Color(0x080a10);
@@ -450,6 +474,7 @@ async function mountModelViewer(url) {
 
     controls.target.set(0, 0, 0);
     controls.update();
+    controls.saveState();
 
     const animate = () => {
       frame = requestAnimationFrame(animate);
@@ -477,7 +502,10 @@ async function mountModelViewer(url) {
       renderer.dispose();
       renderer.domElement.remove();
     };
+    viewerReset = () => resetOrbitControls(controls);
+    modelResetButton.disabled = false;
   } catch (error) {
+    if (version !== viewerVersion) return;
     if (error.name === 'AbortError') {
       showViewerError('The model download timed out. Check your connection and try again.');
     } else if (error.message === 'MODEL_MISSING') {
@@ -489,6 +517,8 @@ async function mountModelViewer(url) {
     } else {
       showViewerError('The 3D preview could not be loaded. You can download the GLB model to inspect it.');
     }
+  } finally {
+    if (viewerLoadController === controller) viewerLoadController = null;
   }
 }
 
@@ -515,6 +545,7 @@ dropZone.addEventListener('drop', event => {
 });
 
 document.querySelector('#newJobButton').addEventListener('click', () => {
+  jobGeneration += 1;
   clearInterval(pollTimer);
   activeJob = null;
   videoInput.value = '';
@@ -524,8 +555,5 @@ document.querySelector('#newJobButton').addEventListener('click', () => {
   jobPanel.hidden = true;
   document.querySelector('#upload').scrollIntoView({ behavior: 'smooth' });
 
-  if (viewerCleanup) {
-    viewerCleanup();
-    viewerCleanup = null;
-  }
+  disposeModelViewer();
 });
