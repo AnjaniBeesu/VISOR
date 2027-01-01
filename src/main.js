@@ -88,7 +88,9 @@ let viewerCleanup = null;
 let viewerReset = null;
 let viewerVersion = 0;
 let viewerLoadController = null;
-let isPolling = false;
+let jobGeneration = 0;
+// A superseded poll may still be parsing a model; it must not block the new job.
+let pollingGeneration = null;
 const modelResetButton = document.querySelector('#resetModelView');
 
 modelResetButton.addEventListener('click', () => viewerReset?.());
@@ -180,6 +182,7 @@ async function uploadVideo(file) {
     return;
   }
 
+  const generation = ++jobGeneration;
   clearInterval(pollTimer);
   activeJob = null;
 
@@ -214,6 +217,7 @@ async function uploadVideo(file) {
     });
 
     const payload = await readApiResponse(response);
+    if (generation !== jobGeneration) return;
 
     if (!response.ok) {
       showUploadError(getApiErrorMessage(response.status, payload.detail));
@@ -226,12 +230,13 @@ async function uploadVideo(file) {
     }
 
     activeJob = payload.job_id;
-    await pollJob();
+    await pollJob(generation);
 
-    if (activeJob) {
-      pollTimer = setInterval(pollJob, 3000);
+    if (generation === jobGeneration && activeJob) {
+      pollTimer = setInterval(() => pollJob(generation), 3000);
     }
   } catch (error) {
+    if (generation !== jobGeneration) return;
     if (error.name === 'AbortError') {
       showUploadError('The upload took too long. Check your connection and try again.');
     } else {
@@ -270,11 +275,11 @@ function getReconstructionErrorMessage(error = '') {
   return 'Reconstruction could not be completed. Try a steadier video with more overlapping views, or try again later.';
 }
 
-async function pollJob() {
-  if (!activeJob || isPolling) return;
+async function pollJob(generation) {
+  if (generation !== jobGeneration || !activeJob || pollingGeneration === generation) return;
 
   const jobId = activeJob;
-  isPolling = true;
+  pollingGeneration = generation;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
@@ -286,7 +291,7 @@ async function pollJob() {
     );
 
     const job = await readApiResponse(response);
-    if (activeJob !== jobId) return;
+    if (generation !== jobGeneration || activeJob !== jobId) return;
 
     if (!response.ok) {
       if (response.status === 404) {
@@ -323,7 +328,7 @@ async function pollJob() {
     if (job.status === 'completed') {
       clearInterval(pollTimer);
       await showModel(job);
-      if (activeJob === jobId) activeJob = null;
+      if (generation === jobGeneration && activeJob === jobId) activeJob = null;
     } else if (job.status === 'failed') {
       clearInterval(pollTimer);
 
@@ -333,7 +338,7 @@ async function pollJob() {
       activeJob = null;
     }
   } catch (error) {
-    if (activeJob !== jobId) return;
+    if (generation !== jobGeneration || activeJob !== jobId) return;
     if (error.name === 'AbortError') {
       document.querySelector('#jobMessage').textContent =
         'The status check timed out. VISOR will try again automatically.';
@@ -343,7 +348,7 @@ async function pollJob() {
     }
   } finally {
     clearTimeout(timeout);
-    isPolling = false;
+    if (pollingGeneration === generation) pollingGeneration = null;
   }
 }
 function renderFrameGallery(job) {
@@ -540,6 +545,7 @@ dropZone.addEventListener('drop', event => {
 });
 
 document.querySelector('#newJobButton').addEventListener('click', () => {
+  jobGeneration += 1;
   clearInterval(pollTimer);
   activeJob = null;
   videoInput.value = '';
