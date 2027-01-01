@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from .report import ReconstructionReport, build_report
 from .worker import run_reconstruction
 
 DATA_DIR = Path(os.getenv("VISOR_DATA_DIR", "/data/jobs"))
@@ -156,6 +157,11 @@ async def create_job(video: UploadFile = File(...)) -> JobCreateResponse:
 @app.get("/api/jobs/{job_id}")
 def get_job(job_id: str) -> dict[str, Any]:
     return read_job(job_id)
+
+
+@app.get("/api/jobs/{job_id}/report", response_model=ReconstructionReport)
+def get_report(job_id: str) -> ReconstructionReport:
+    return build_report(read_job(job_id))
 
 
 @app.get("/api/jobs/{job_id}/frames/{frame_name}")
