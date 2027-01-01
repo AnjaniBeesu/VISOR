@@ -62,7 +62,7 @@ class SparseModelSelectionTests(unittest.TestCase):
             with patch("app.worker.subprocess.run", side_effect=self._analyzer_result(
                 {"0": None, "1": 0}
             )):
-                with self.assertRaisesRegex(RuntimeError, "no usable sparse reconstruction model"):
+                with self.assertRaisesRegex(RuntimeError, "any usable sparse reconstruction model"):
                     select_best_sparse_model(sparse_dir)
 
     def test_unreadable_model_is_skipped(self):
