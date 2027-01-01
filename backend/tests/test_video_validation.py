@@ -33,7 +33,10 @@ def upload(client, name="walkthrough.mp4", content=b"video data"):
 def test_probe_reads_the_video_details(monkeypatch, tmp_path):
     commands = ffprobe_returns(monkeypatch, {
         "streams": [{"width": 1920, "height": 1080, "avg_frame_rate": "30000/1001"}],
-        "format": {"duration": "45.678"},
+        "format": {
+            "duration": "45.678",
+            "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        },
     })
     video = tmp_path / "source.mp4"
 
@@ -45,9 +48,46 @@ def test_probe_reads_the_video_details(monkeypatch, tmp_path):
 def test_probe_treats_an_unknown_frame_rate_as_zero(monkeypatch, tmp_path):
     ffprobe_returns(monkeypatch, {
         "streams": [{"width": 1920, "height": 1080, "avg_frame_rate": "0/0"}],
-        "format": {"duration": "45"},
+        "format": {
+            "duration": "45",
+            "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        },
     })
     assert main.probe_video(tmp_path / "source.mp4")["fps"] == 0
+
+
+@pytest.mark.parametrize("stream, format_data", [
+    (
+        {"width": 0, "height": 1080, "avg_frame_rate": "30/1"},
+        {"duration": "45", "format_name": "mov,mp4,m4a,3gp,3g2,mj2"},
+    ),
+    (
+        {"width": 1920, "height": -1, "avg_frame_rate": "30/1"},
+        {"duration": "45", "format_name": "mov,mp4,m4a,3gp,3g2,mj2"},
+    ),
+    (
+        {"width": 1920, "height": 1080, "avg_frame_rate": "bad-rate"},
+        {"duration": "45", "format_name": "mov,mp4,m4a,3gp,3g2,mj2"},
+    ),
+    (
+        {"width": 1920, "height": 1080, "avg_frame_rate": "30/1"},
+        {"duration": "nan", "format_name": "mov,mp4,m4a,3gp,3g2,mj2"},
+    ),
+    (
+        {"width": 1920, "height": 1080, "avg_frame_rate": "30/1"},
+        {"duration": "45", "format_name": "avi"},
+    ),
+])
+def test_probe_rejects_invalid_video_metadata(
+    monkeypatch, tmp_path, stream, format_data
+):
+    ffprobe_returns(monkeypatch, {
+        "streams": [stream],
+        "format": format_data,
+    })
+
+    with pytest.raises(ValueError):
+        main.probe_video(tmp_path / "source.mp4")
 
 
 def test_probe_rejects_a_file_ffprobe_cannot_read(monkeypatch, tmp_path):

@@ -94,6 +94,7 @@ async function readApiResponse(response) {
   }
 }
 
+
 function getApiErrorMessage(status, detail = '') {
   const message = typeof detail === 'string' ? detail.toLowerCase() : '';
 
@@ -110,16 +111,34 @@ function getApiErrorMessage(status, detail = '') {
   }
 
   if (status === 422) {
+    if (
+      message.includes('metadata') ||
+      message.includes('dimensions are invalid') ||
+      message.includes('frame rate is invalid') ||
+      message.includes('duration is invalid')
+    ) {
+      return 'The video contains invalid or incomplete metadata. Please choose another video.';
+    }
+    if (message.includes('not a readable video')) {
+      return 'The uploaded file is corrupted or unreadable. Please choose another video.';
+    }
+    if (message.includes('no video stream')) {
+      return 'No video stream was found in this file. Please upload a valid MP4 or MOV video.';
+    }
+    if (message.includes('container') || message.includes('must contain an mp4 or mov')) {
+      return 'The file content is not a supported MP4 or MOV video.';
+    }
     if (message.includes('duration')) {
       return 'Video duration must be between 30 and 120 seconds.';
     }
-    if (message.includes('resolution')) {
+    if (message.includes('resolution') || message.includes('720p')) {
       return 'Video resolution must be at least 720p.';
     }
     if (message.includes('fps') || message.includes('frame rate')) {
       return 'Video frame rate must be between 15 and 60 FPS.';
     }
-    return 'The video could not be validated. Use MP4 or MOV, 30–120 seconds, at least 720p, and 15–60 FPS.';
+
+    return 'The video could not be validated. Check the format, duration, resolution, and frame rate.';
   }
 
   if (status === 503) {
@@ -136,6 +155,7 @@ function getApiErrorMessage(status, detail = '') {
 
   return 'VISOR could not complete the request. Please check your video and try again.';
 }
+
 
 function showUploadError(message) {
   jobPanel.hidden = false;

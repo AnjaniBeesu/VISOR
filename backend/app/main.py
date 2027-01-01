@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
 import uuid
+
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -61,21 +63,70 @@ def write_job(job_id: str, data: dict[str, Any]) -> None:
 def probe_video(path: Path) -> dict[str, Any]:
     command = [
         "ffprobe", "-v", "error", "-select_streams", "v:0",
-        "-show_entries", "stream=width,height,avg_frame_rate,r_frame_rate:format=duration",
+        "-show_entries",
+        "stream=width,height,avg_frame_rate,r_frame_rate:"
+        "format=duration,format_name",
         "-of", "json", str(path),
     ]
+
     result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+
     if result.returncode != 0:
         raise ValueError("The uploaded file is not a readable video.")
-    data = json.loads(result.stdout)
-    if not data.get("streams"):
-        raise ValueError("No video stream was found.")
-    stream = data["streams"][0]
-    duration = float(data.get("format", {}).get("duration", 0))
-    width, height = int(stream.get("width", 0)), int(stream.get("height", 0))
-    rate = stream.get("avg_frame_rate", "0/1").split("/")
-    fps = float(rate[0]) / max(float(rate[1]), 1.0)
-    return {"duration_seconds": round(duration, 2), "width": width, "height": height, "fps": round(fps, 2)}
+
+    try:
+        data = json.loads(result.stdout)
+
+        if not isinstance(data, dict):
+            raise ValueError("Invalid video metadata.")
+
+        streams = data.get("streams")
+        if not isinstance(streams, list) or not streams:
+            raise ValueError("No video stream was found.")
+
+        stream = streams[0]
+        format_data = data.get("format")
+
+        if not isinstance(stream, dict) or not isinstance(format_data, dict):
+            raise ValueError("Video metadata is incomplete.")
+
+        format_name = format_data.get("format_name", "")
+        supported_formats = {"mov", "mp4", "m4a", "3gp", "3g2", "mj2"}
+
+        if not isinstance(format_name, str):
+            raise ValueError("Video container information is invalid.")
+
+        if not supported_formats.intersection(format_name.split(",")):
+            raise ValueError("The uploaded file must contain an MP4 or MOV video.")
+
+        duration = float(format_data["duration"])
+        width = int(stream["width"])
+        height = int(stream["height"])
+
+        rate = stream.get("avg_frame_rate") or stream.get("r_frame_rate", "0/1")
+        numerator, denominator = rate.split("/")
+        numerator = float(numerator)
+        denominator = float(denominator)
+        fps = numerator / denominator if denominator != 0 else 0.0
+
+    except (KeyError, TypeError, OverflowError) as exc:
+        raise ValueError("FFprobe returned incomplete or invalid video metadata.") from exc
+
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("Video duration is invalid.")
+
+    if width <= 0 or height <= 0:
+        raise ValueError("Video dimensions are invalid.")
+
+    if not math.isfinite(fps) or fps < 0:
+        raise ValueError("Video frame rate is invalid.")
+
+    return {
+        "duration_seconds": round(duration, 2),
+        "width": width,
+        "height": height,
+        "fps": round(fps, 2),
+    }
 
 
 @app.get("/api/health")
