@@ -196,8 +196,13 @@ def run_reconstruction(job_id: str, video: Path, folder: Path, writer: Callable)
         run(["colmap", "stereo_fusion", "--workspace_path", str(dense_dir), "--workspace_format", "COLMAP",
              "--input_type", "geometric", "--output_path", str(fused)], timeout=3600)
 
-        update(job_id, folder, writer, progress=89, stage="Generating surface mesh",
-               message="Reconstructing a continuous surface from the dense point cloud.")
+        update(
+            job_id, folder, writer,
+            progress=89,
+            stage="Generating surface mesh",
+            message="Reconstructing a continuous surface from the dense point cloud.",
+            artifacts={"dense_point_cloud": "dense/fused.ply"},
+        )
         mesh = dense_dir / "meshed-poisson.ply"
         run(["colmap", "poisson_mesher", "--input_path", str(fused), "--output_path", str(mesh)], timeout=3600)
 

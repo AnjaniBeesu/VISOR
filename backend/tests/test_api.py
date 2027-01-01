@@ -110,3 +110,40 @@ def test_model_download(client, make_job):
 def test_model_is_not_ready(client, make_job, metadata):
     make_job(**metadata)
     assert client.get(f"/api/jobs/{JOB_ID}/model").status_code == 409
+
+def test_dense_point_cloud_download(client, make_job):
+    folder = make_job(
+        status="processing",
+        artifacts={"dense_point_cloud": "dense/fused.ply"},
+    )
+    url = f"/api/jobs/{JOB_ID}/previews/dense-point-cloud"
+
+    # Artifact metadata exists, but the file is missing.
+    assert client.get(url).status_code == 404
+
+    (folder / "dense").mkdir()
+    (folder / "dense" / "fused.ply").write_bytes(b"ply data")
+
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response.content == b"ply data"
+
+
+@pytest.mark.parametrize("metadata", [
+    {"status": "processing", "artifacts": {}},
+    {"status": "queued", "artifacts": {}},
+])
+def test_dense_point_cloud_is_not_ready(client, make_job, metadata):
+    make_job(**metadata)
+    response = client.get(
+        f"/api/jobs/{JOB_ID}/previews/dense-point-cloud"
+    )
+    assert response.status_code == 409
+
+
+def test_dense_point_cloud_unavailable_after_failure(client, make_job):
+    make_job(status="failed", artifacts={})
+    response = client.get(
+        f"/api/jobs/{JOB_ID}/previews/dense-point-cloud"
+    )
+    assert response.status_code == 404

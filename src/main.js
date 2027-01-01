@@ -1,7 +1,9 @@
+
 import './style.css';
 import './gallery.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const slider = document.querySelector('#progressSlider');
@@ -27,6 +29,7 @@ const stages = [
 const featurePoints = [
   [285,440],[480,310],[820,310],[1010,430],[810,550],[470,550],[285,260],[480,135],[820,135],[1010,250],[625,45],[625,260],[350,300],[430,245],[865,285],[940,330],[530,390],[590,350],[690,350],[755,390],[245,205],[320,248],[510,105],[580,145],[610,250],[675,287],[390,180],[735,220],[550,500],[900,470],[200,390],[980,370],[420,90],[760,120],[560,310],[690,500],[340,470],[875,190],[600,80],[450,420]
 ];
+
 points.innerHTML = featurePoints.map(([x,y],i)=>'<circle class="feature-point" cx="'+x+'" cy="'+y+'" r="'+(i%4===0?3.4:2.2)+'" style="--delay:'+((i%12)*22)+'ms" />').join('');
 
 function render(value) {
@@ -54,9 +57,15 @@ function render(value) {
 }
 
 slider.addEventListener('input', event => render(event.target.value));
-document.querySelector('#resetButton').addEventListener('click',()=>{slider.value=0;render(0);});
+document.querySelector('#resetButton').addEventListener('click',()=>{
+  slider.value=0;
+  render(0);
+});
+
 ticks.forEach((tick,i)=>tick.addEventListener('click',()=>{
-  const values=[0,28,62,100]; slider.value=values[i]; render(values[i]);
+  const values=[0,28,62,100];
+  slider.value=values[i];
+  render(values[i]);
 }));
 
 // Subtle pointer parallax keeps the scene feeling like a physical surface.
@@ -67,7 +76,10 @@ scene.addEventListener('pointermove', event => {
   const y=(event.clientY-rect.top)/rect.height-.5;
   model.querySelector('.architecture-model').style.transform='rotateX('+(y*-3)+'deg) rotateY('+(x*4)+'deg)';
 });
-scene.addEventListener('pointerleave',()=>{model.querySelector('.architecture-model').style.transform='';});
+
+scene.addEventListener('pointerleave',()=>{
+  model.querySelector('.architecture-model').style.transform='';
+});
 
 document.querySelector('.menu-button').addEventListener('click',()=>{
   document.querySelector('.nav-links').classList.toggle('menu-open');
@@ -81,9 +93,12 @@ const videoInput = document.querySelector('#videoInput');
 const dropZone = document.querySelector('#dropZone');
 const jobPanel = document.querySelector('#jobPanel');
 const uploadButton = document.querySelector('.upload-button');
+
 let activeJob = null;
 let pollTimer = null;
 let viewerCleanup = null;
+let previewCleanup = null;
+let previewLoadedJob = null;
 let isPolling = false;
 
 async function readApiResponse(response) {
@@ -147,6 +162,7 @@ function showUploadError(message) {
   document.querySelector('#jobProgressFill').style.width = '0%';
   document.querySelector('#jobPercent').textContent = '0%';
 }
+
 function validateClientFile(file) {
   if (!file) return 'Choose a video first.';
   const ext = file.name.toLowerCase().split('.').pop();
@@ -154,6 +170,19 @@ function validateClientFile(file) {
   if (file.size > 250 * 1024 * 1024) return 'The maximum file size is 250 MB.';
   if (file.size === 0) return 'The selected file is empty.';
   return null;
+}
+
+function resetPreview() {
+  document.querySelector('#previewResult').hidden = true;
+  document.querySelector('#previewViewer').innerHTML = '';
+  document.querySelector('#previewStatus').textContent = 'WAITING';
+
+  previewLoadedJob = null;
+
+  if (previewCleanup) {
+    previewCleanup();
+    previewCleanup = null;
+  }
 }
 
 async function uploadVideo(file) {
@@ -180,6 +209,8 @@ async function uploadVideo(file) {
   document.querySelector('#frameResults').innerHTML = '';
   document.querySelector('#frameResults').dataset.job = '';
   document.querySelector('#modelResult').hidden = true;
+
+  resetPreview();
 
   if (viewerCleanup) {
     viewerCleanup();
@@ -304,16 +335,51 @@ async function pollJob() {
 
     if (job.frames?.length) renderFrameGallery(job);
 
-    if (job.status === 'completed') {
-      clearInterval(pollTimer);
-      await showModel(job);
-      activeJob = null;
-    } else if (job.status === 'failed') {
+    // Load the intermediate point cloud once it becomes available.
+    if (
+      job.artifacts?.dense_point_cloud === 'dense/fused.ply' &&
+      previewLoadedJob !== job.job_id
+    ) {
+      previewLoadedJob = job.job_id;
+
+      const previewPanel = document.querySelector('#previewResult');
+      previewPanel.hidden = false;
+
+      document.querySelector('#previewStatus').textContent =
+        'INTERMEDIATE PREVIEW - AVAILABLE';
+
+      const previewUrl =
+        API_BASE + '/api/jobs/' +
+        encodeURIComponent(job.job_id) +
+        '/previews/dense-point-cloud';
+
+      await mountPreviewViewer(previewUrl);
+    }
+
+    if (job.status === 'completed' || job.status === 'failed') {
       clearInterval(pollTimer);
 
-      const error = document.querySelector('#jobError');
-      error.hidden = false;
-      error.textContent = getReconstructionErrorMessage(job.error);
+      if (previewLoadedJob !== job.job_id) {
+        const previewPanel = document.querySelector('#previewResult');
+        previewPanel.hidden = false;
+
+        document.querySelector('#previewStatus').textContent =
+          'PREVIEW UNAVAILABLE';
+
+        document.querySelector('#previewViewer').innerHTML =
+          '<div class="viewer-placeholder">' +
+          'The intermediate point cloud was not generated for this job.' +
+          '</div>';
+      }
+
+      if (job.status === 'completed') {
+        await showModel(job);
+      } else {
+        const error = document.querySelector('#jobError');
+        error.hidden = false;
+        error.textContent = getReconstructionErrorMessage(job.error);
+      }
+
       activeJob = null;
     }
   } catch (error) {
@@ -329,6 +395,7 @@ async function pollJob() {
     isPolling = false;
   }
 }
+
 function renderFrameGallery(job) {
   const container = document.querySelector('#frameResults');
   if (container.dataset.job === job.job_id) return;
@@ -347,14 +414,20 @@ function renderFrameGallery(job) {
     container.append(image);
   });
 }
+
 async function showModel(job) {
   const panel = document.querySelector('#modelResult');
   panel.hidden = false;
+
   const modelUrl = API_BASE + '/api/jobs/' + job.job_id + '/model';
   document.querySelector('#downloadModel').href = modelUrl;
+
   const stats = job.artifacts?.stats || {};
   document.querySelector('#modelStats').textContent =
-    (stats.vertices ?? '—') + ' VERTICES  /  ' + (stats.triangles ?? '—') + ' TRIANGLES  /  ' + (stats.points ?? '—') + ' POINTS';
+    (stats.vertices ?? '—') + ' VERTICES  /  ' +
+    (stats.triangles ?? '—') + ' TRIANGLES  /  ' +
+    (stats.points ?? '—') + ' POINTS';
+
   await mountModelViewer(modelUrl);
 }
 
@@ -388,23 +461,23 @@ async function mountModelViewer(url) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30000);
 
-    let response;
     let buffer;
 
-  try {
-    response = await fetch(url, { signal: controller.signal });
+    try {
+      const response = await fetch(url, { signal: controller.signal });
 
-    if (!response.ok) {
-      if (response.status === 404) {
-        throw new Error('MODEL_MISSING');
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error('MODEL_MISSING');
+        }
+        throw new Error('MODEL_REQUEST_FAILED');
+      }
+
+      buffer = await response.arrayBuffer();
+    } finally {
+      clearTimeout(timeout);
     }
-    throw new Error('MODEL_REQUEST_FAILED');
-  }
 
-  buffer = await response.arrayBuffer();
-} finally {
-  clearTimeout(timeout);
-}
     const loader = new GLTFLoader();
 
     const gltf = await new Promise((resolve, reject) => {
@@ -492,6 +565,147 @@ async function mountModelViewer(url) {
   }
 }
 
+async function mountPreviewViewer(url) {
+  const host = document.querySelector('#previewViewer');
+
+  if (previewCleanup) {
+    previewCleanup();
+    previewCleanup = null;
+  }
+
+  host.innerHTML = '';
+
+  let renderer;
+  let controls;
+  let frame;
+  let resize;
+  let geometry;
+  let material;
+
+  const showError = message => {
+    if (frame) cancelAnimationFrame(frame);
+    if (resize) window.removeEventListener('resize', resize);
+    if (controls) controls.dispose();
+    if (geometry) geometry.dispose();
+    if (material) material.dispose();
+    if (renderer) renderer.dispose();
+
+    previewCleanup = null;
+
+    document.querySelector('#previewStatus').textContent =
+      'PREVIEW FAILED';
+
+    host.innerHTML = '';
+    const placeholder = document.createElement('div');
+    placeholder.className = 'viewer-placeholder';
+    placeholder.textContent = message;
+    host.append(placeholder);
+  };
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+
+      if (!response.ok) {
+        throw new Error('PREVIEW_REQUEST_FAILED');
+      }
+
+      const loader = new PLYLoader();
+      const buffer = await response.arrayBuffer();
+
+      geometry = loader.parse(buffer);
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!geometry.attributes.position?.count) {
+      throw new Error('PREVIEW_EMPTY');
+    }
+
+    geometry.computeBoundingBox();
+
+    const box = geometry.boundingBox;
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+
+    geometry.translate(-center.x, -center.y, -center.z);
+
+    material = new THREE.PointsMaterial({
+      size: 0.025,
+      vertexColors: Boolean(geometry.attributes.color),
+      color: geometry.attributes.color ? 0xffffff : 0x8fc7ff,
+      sizeAttenuation: true
+    });
+
+    const cloud = new THREE.Points(geometry, material);
+
+    const scene3D = new THREE.Scene();
+    scene3D.background = new THREE.Color(0x080a10);
+    scene3D.add(cloud);
+
+    const width = host.clientWidth || 640;
+    const camera = new THREE.PerspectiveCamera(45, width / 420, 0.01, 10000);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(width, 420);
+    host.append(renderer.domElement);
+
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+
+    camera.position.set(maxDim * 1.7, maxDim * 1.25, maxDim * 1.7);
+    camera.near = Math.max(maxDim / 1000, 0.001);
+    camera.far = maxDim * 100;
+    camera.updateProjectionMatrix();
+
+    controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 0, 0);
+    controls.update();
+
+    const animate = () => {
+      frame = requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene3D, camera);
+    };
+
+    animate();
+
+    resize = () => {
+      const currentWidth = host.clientWidth;
+      if (!currentWidth) return;
+
+      camera.aspect = currentWidth / 420;
+      camera.updateProjectionMatrix();
+      renderer.setSize(currentWidth, 420);
+    };
+
+    window.addEventListener('resize', resize);
+
+    previewCleanup = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', resize);
+      controls.dispose();
+      geometry.dispose();
+      material.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      showError('The point-cloud preview timed out.');
+    } else if (error.message === 'PREVIEW_EMPTY') {
+      showError('The point-cloud artifact contains no preview points.');
+    } else {
+      showError('The intermediate point-cloud preview could not be loaded.');
+    }
+  }
+}
+
 uploadButton.addEventListener('click', event => {
   if (!videoInput.files?.length) return;
 });
@@ -518,9 +732,13 @@ document.querySelector('#newJobButton').addEventListener('click', () => {
   clearInterval(pollTimer);
   activeJob = null;
   videoInput.value = '';
+
   document.querySelector('#frameResults').innerHTML = '';
   document.querySelector('#frameResults').dataset.job = '';
   document.querySelector('#modelResult').hidden = true;
+
+  resetPreview();
+
   jobPanel.hidden = true;
   document.querySelector('#upload').scrollIntoView({ behavior: 'smooth' });
 
