@@ -142,6 +142,7 @@ describe('a failed job', () => {
     ['No usable sparse reconstruction', 'VISOR could not match enough viewpoints. Try a slower walkthrough with more overlapping views.'],
     ['Incomplete surface', 'VISOR could not build a complete 3D surface. Try recording a slower walkthrough with more overlapping views.'],
     ['GLB was not written', 'VISOR could not prepare the 3D model. Please try again later.'],
+    ['Command failed: colmap patch_match_stereo\nCannot enumerate GPU devices: CUDA driver version is insufficient', 'This VISOR server cannot run dense reconstruction, which needs an NVIDIA GPU with CUDA. Recording the video again will not help.'],
     ['Segmentation fault', 'Reconstruction could not be completed. Try a steadier video with more overlapping views, or try again later.'],
     [undefined, 'Reconstruction could not be completed. Try a steadier video with more overlapping views, or try again later.']
   ])('explains %j and stops checking', async (error, message) => {

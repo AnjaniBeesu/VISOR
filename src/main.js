@@ -253,6 +253,11 @@ async function uploadVideo(file) {
 function getReconstructionErrorMessage(error = '') {
   const message = typeof error === 'string' ? error.toLowerCase() : '';
 
+  // COLMAP's own output, for example "Cannot enumerate GPU devices: CUDA driver ...".
+  if (message.includes('cuda')) {
+    return 'This VISOR server cannot run dense reconstruction, which needs an NVIDIA GPU with CUDA. Recording the video again will not help.';
+  }
+
   if (message.includes('not enough frames') || message.includes('too few usable frames')) {
     return 'VISOR could not find enough usable frames. Record a steadier walkthrough with more overlapping views.';
   }
