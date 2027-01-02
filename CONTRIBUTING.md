@@ -105,6 +105,12 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+To run only the CPU-only API integration tests:
+
+```bash
+python -m pytest tests/test_api_integration.py -v
+```
+
 FFmpeg, FFprobe, COLMAP and Open3D are replaced by stand-ins in these tests, so they need no GPU, Docker, external tools or sample videos. Passing them does not show that a reconstruction stage works.
 
 For reconstruction changes, report whether you tested:
