@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "samples": [
+    {
+      "id": "textured-translation",
+      "filename": "textured-translation.mp4",
+      "source": "original procedural synthetic scene, generate.py",
+      "license": "Apache-2.0",
+      "permitted_use": "Reproduce, distribute and modify under Apache-2.0; retain applicable notices.",
+      "width": 1280,
+      "height": 720,
+      "fps": 15,
+      "duration_seconds": 32,
+      "seed": 43,
+      "texture": "textured",
+      "camera_motion": "lateral translation, fixed orientation",
+      "translation_m": 0.8,
+      "scene": "Three static textured planes with depth-dependent parallax and occlusion; constant lighting, no blur.",
+      "ground_truth": null,
+      "purpose": "Positive parallax fixture; reconstruction success is not established."
+    },
+    {
+      "id": "low-texture-translation",
+      "filename": "low-texture-translation.mp4",
+      "source": "original procedural synthetic scene, generate.py",
+      "license": "Apache-2.0",
+      "permitted_use": "Reproduce, distribute and modify under Apache-2.0; retain applicable notices.",
+      "width": 1280,
+      "height": 720,
+      "fps": 15,
+      "duration_seconds": 32,
+      "seed": 43,
+      "texture": "uniform",
+      "camera_motion": "lateral translation, fixed orientation",
+      "translation_m": 0.8,
+      "scene": "Same plane geometry and translation as the textured sample; uniform surfaces, constant lighting, no blur.",
+      "ground_truth": null,
+      "purpose": "Low-feature stress fixture; compare filtering and reconstruction reports without assuming success."
+    },
+    {
+      "id": "stationary-control",
+      "filename": "stationary-control.mp4",
+      "source": "original procedural synthetic scene, generate.py",
+      "license": "Apache-2.0",
+      "permitted_use": "Reproduce, distribute and modify under Apache-2.0; retain applicable notices.",
+      "width": 1280,
+      "height": 720,
+      "fps": 15,
+      "duration_seconds": 32,
+      "seed": 43,
+      "texture": "textured",
+      "camera_motion": "stationary, fixed orientation",
+      "translation_m": 0.0,
+      "scene": "Identical textured geometry with no camera or object motion; constant lighting, no blur.",
+      "ground_truth": null,
+      "purpose": "Negative parallax control; expected to expose duplicate-frame filtering and insufficient viewpoints."
+    }
+  ]
+}
