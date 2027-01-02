@@ -70,6 +70,7 @@ The intended future architecture separates lightweight local preparation from op
 - The API has no production queue, rate limiting or resource quota system.
 - Dense reconstruction requires compatible compute and may fail when CUDA is unavailable.
 - Monocular video reconstruction has scale ambiguity; output dimensions are not guaranteed to be metrically accurate.
+- The pipeline does not set a real-world scale. [Scale Estimation](SCALE_ESTIMATION.md) describes an offline prototype based on known distances.
 - Dynamic objects, reflective surfaces, low-texture areas and rapid camera movement can reduce reconstruction quality.
 - The browser viewer loads completed GLB artifacts; it does not itself perform reconstruction.
 
