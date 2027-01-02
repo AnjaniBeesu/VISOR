@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import uuid
 
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from .output_package import MAX_PACKAGE_BYTES, OutputPackageError, inspect_and_extract_package
 from .worker import run_reconstruction
 
 DATA_DIR = Path(os.getenv("VISOR_DATA_DIR", "/data/jobs"))
@@ -41,6 +43,14 @@ class JobCreateResponse(BaseModel):
     job_id: str
     status: str
     message: str
+
+
+class OutputImportResponse(BaseModel):
+    job_id: str
+    status: str
+    duplicate: bool
+    message: str
+    artifacts: dict[str, Any]
 
 
 def read_job(job_id: str) -> dict[str, Any]:
@@ -230,3 +240,105 @@ def get_model(job_id: str) -> FileResponse:
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Model artifact is missing.")
     return FileResponse(path, media_type="model/gltf-binary", filename="visor-reconstruction.glb")
+
+
+@app.post("/api/jobs/{job_id}/output", response_model=OutputImportResponse)
+async def import_job_output(job_id: str, package: UploadFile = File(...)) -> OutputImportResponse:
+    job = read_job(job_id)
+    if job.get("status") == "processing":
+        await package.close()
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot import output while local reconstruction is actively processing.",
+        )
+
+    filename = Path(package.filename or "output.zip")
+    if filename.suffix.lower() != ".zip":
+        await package.close()
+        raise HTTPException(status_code=415, detail="Upload a .zip reconstruction output package.")
+
+    folder = DATA_DIR / job_id
+    staging_dir = Path(tempfile.mkdtemp(prefix=".import-", dir=folder))
+    package_path = staging_dir / "package.zip"
+    size = 0
+
+    try:
+        with package_path.open("wb") as output:
+            while chunk := await package.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_PACKAGE_BYTES:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"Output package exceeds the {MAX_PACKAGE_BYTES // (1024 * 1024)} MB limit.",
+                    )
+                output.write(chunk)
+
+        if size == 0:
+            raise HTTPException(status_code=400, detail="The uploaded output package is empty.")
+
+        try:
+            result = inspect_and_extract_package(package_path, job_id, staging_dir)
+        except OutputPackageError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+        existing_artifacts = job.get("artifacts") or {}
+        existing_model = existing_artifacts.get("model")
+        if (
+            job.get("status") == "completed"
+            and existing_model
+            and (folder / existing_model).is_file()
+        ):
+            if existing_artifacts.get("model_sha256") == result["model_sha256"]:
+                return OutputImportResponse(
+                    job_id=job_id,
+                    status="completed",
+                    duplicate=True,
+                    message="Output package was already imported for this job.",
+                    artifacts=existing_artifacts,
+                )
+            raise HTTPException(
+                status_code=409,
+                detail="This job already has a different completed 3D model.",
+            )
+
+        artifacts_dir = folder / "artifacts"
+        artifacts_dir.mkdir(parents=True, exist_ok=True)
+        os.replace(result["model_tmp_path"], artifacts_dir / "reconstruction.glb")
+
+        manifest_tmp = artifacts_dir / "manifest.json.tmp"
+        manifest_tmp.write_text(json.dumps(result["manifest"], indent=2))
+        manifest_tmp.replace(artifacts_dir / "manifest.json")
+
+        updated_artifacts: dict[str, Any] = {
+            **existing_artifacts,
+            "model": "artifacts/reconstruction.glb",
+            "manifest": "artifacts/manifest.json",
+            "model_sha256": result["model_sha256"],
+            "package_sha256": result["package_sha256"],
+            "size_bytes": result["size_bytes"],
+            "source": result["manifest"].get("source", "external"),
+        }
+        if result["manifest"].get("stats") is not None:
+            updated_artifacts["stats"] = result["manifest"]["stats"]
+
+        updated_job = {
+            **job,
+            "status": "completed",
+            "progress": 100,
+            "stage": "Reconstruction complete",
+            "message": "Reconstruction output imported and ready to explore.",
+            "error": None,
+            "artifacts": updated_artifacts,
+        }
+        write_job(job_id, updated_job)
+
+        return OutputImportResponse(
+            job_id=job_id,
+            status="completed",
+            duplicate=False,
+            message="Reconstruction output imported successfully.",
+            artifacts=updated_artifacts,
+        )
+    finally:
+        await package.close()
+        shutil.rmtree(staging_dir, ignore_errors=True)
