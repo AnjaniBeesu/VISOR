@@ -28,6 +28,8 @@ Important: the current API worker still runs the complete dense pipeline in one 
 
 ## Hardware compatibility
 
+To check a machine before uploading a video, run `python -m app.capabilities` from `backend/` in the worker environment. The [JSON report](docs/SYSTEM_REQUIREMENTS.md#local-capability-report) lists available tools, CUDA and COLMAP support, and prerequisites for each reconstruction stage.
+
 The development laptop currently targeted for this project has an Intel Core i5, Intel Iris Xe integrated graphics and 8 GB RAM.
 
 That machine can run the frontend and lightweight video preparation. It does not have an NVIDIA CUDA GPU, so it cannot run COLMAP's CUDA PatchMatch dense stereo stage. COLMAP's official documentation notes that dense PatchMatch requires a CUDA-enabled build; the default Linux distribution packages may not include CUDA support.
