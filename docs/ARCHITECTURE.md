@@ -60,7 +60,7 @@ See [Environment Configuration](ENVIRONMENT.md) and [.env.example](../.env.examp
 
 COLMAP feature extraction and matching are configured to use CPU SIFT in the current worker. Dense PatchMatch stereo is invoked without a CPU fallback configuration and the Docker image/build must provide compatible CUDA support and an NVIDIA GPU. The repository's current Docker Compose configuration does not configure GPU device access. Therefore, a successful API build or health check does not demonstrate that dense reconstruction can complete on a given machine.
 
-The intended future architecture separates lightweight local preparation from optional remote GPU reconstruction. A manually started Google Colab workflow is a proposal only; the notebook, transfer mechanism and automated hand-off are not implemented.
+The intended future architecture separates lightweight local preparation from optional remote GPU reconstruction. A manually initiated Google Colab notebook ([`colab/VISOR_Colab_Reconstruction.ipynb`](../colab/VISOR_Colab_Reconstruction.ipynb)) and usage guide ([`docs/COLAB_WORKFLOW.md`](COLAB_WORKFLOW.md)) are available for manual GPU runs when a free Colab GPU is allocated; automated hand-off is not implemented.
 
 ## 7. Current limitations and trust boundaries
 
