@@ -122,6 +122,14 @@
             <div class="model-result" id="modelResult" hidden>
               <div class="model-result-head"><span>RECONSTRUCTION / GLB</span><a id="downloadModel" href="#" download="visor-reconstruction.glb">DOWNLOAD MODEL ↗</a></div>
               <div class="model-viewer" id="modelViewer"><div class="viewer-placeholder">YOUR RECONSTRUCTION WILL APPEAR HERE</div></div>
+              <div class="measure-panel" id="measurePanel" hidden>
+                <div class="measure-actions"><button id="measureToggle" type="button" aria-pressed="false">MEASURE DISTANCE</button><button id="measureClear" type="button" disabled>CLEAR</button></div>
+                <p class="measure-hint" id="measureHint" aria-live="polite"></p>
+                <dl class="measure-result">
+                  <div><dt>DISTANCE</dt><dd id="measureDistance" aria-live="polite">—</dd></div>
+                  <div><dt>REAL-WORLD SCALE</dt><dd>Unknown. Video alone does not show real size, so model units are not metres. Use them only to compare distances within this model.</dd></div>
+                </dl>
+              </div>
               <div class="model-stats" id="modelStats"></div>
             </div>
             <button class="new-job-button" id="newJobButton" type="button">START ANOTHER RECONSTRUCTION ↺</button>

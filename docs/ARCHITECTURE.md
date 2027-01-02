@@ -14,6 +14,7 @@ The repository currently contains a Vite/Three.js frontend and a FastAPI reconst
 |---|---|---|
 | Browser application | Vite, JavaScript | User interface, video upload and job status display |
 | 3D viewer | Three.js, GLTFLoader, OrbitControls | Load and interact with completed GLB files |
+| Distance measurement | `src/measure.js` (Three.js raycasting, SVG overlay) | Pick two points on the reconstruction and show their distance in model units |
 | API | FastAPI, Uvicorn | Accept uploads, validate videos, create jobs and expose job status/artifacts |
 | Video inspection | FFmpeg / ffprobe | Read video metadata and extract frames |
 | Frame filtering | OpenCV, NumPy | Reject blurry and near-duplicate frames |
@@ -72,6 +73,7 @@ The intended future architecture separates lightweight local preparation from op
 - Monocular video reconstruction has scale ambiguity; output dimensions are not guaranteed to be metrically accurate.
 - Dynamic objects, reflective surfaces, low-texture areas and rapid camera movement can reduce reconstruction quality.
 - The browser viewer loads completed GLB artifacts; it does not itself perform reconstruction.
+- Measured distances are straight lines between two points on the exported mesh, in the units of the GLB file. They are only meaningful relative to other distances in the same model: each reconstruction has its own unknown scale. Accuracy also depends on the mesh, which is simplified and can contain holes or noise.
 
 ## 8. Architecture change guidelines
 

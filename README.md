@@ -100,6 +100,7 @@ The Colab notebook and automated hand-off are not implemented yet. Until they ar
 - The free Colab hand-off is not yet implemented; Colab cannot be treated as an always-on backend.
 - Sequential matching assumes continuous footage; rapid cuts are not supported.
 - Monocular video reconstruction has scale ambiguity; dimensions are not guaranteed to be metrically accurate.
+- The viewer measures distances in model units. It does not convert them to metres, because the real-world scale is unknown.
 - Dynamic objects, reflective/transparent surfaces and low-texture walls can create holes or noisy geometry.
 - Poisson meshing does not guarantee a complete, watertight architectural model.
 - V1 exports vertex-coloured GLB geometry; it does not yet produce photorealistic texture atlases or Gaussian splats.
