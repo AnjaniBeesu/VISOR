@@ -136,6 +136,47 @@ footer>span{font-size:8px}
 .model-viewer canvas{display:block;width:100%}
 .viewer-placeholder{height:300px;display:grid;place-items:center;text-align:center;padding:20px;color:#777;font:9px 'DM Mono',monospace;letter-spacing:.1em}
 .model-stats{font:9px 'DM Mono',monospace;letter-spacing:.08em;color:#8a8a8a;padding-top:12px}
+/* Intermediate dense point-cloud preview */
+.preview-result {
+  margin-top: 28px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+
+.preview-result-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 9px 'DM Mono', monospace;
+  letter-spacing: .1em;
+  color: #a9bdff;
+  margin-bottom: 10px;
+}
+
+.preview-description {
+  color: #858585;
+  font: 10px 'DM Mono', monospace;
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+
+.preview-viewer {
+  min-height: 260px;
+  background: #080a10;
+  border: 1px solid #292929;
+  overflow: hidden;
+}
+
+.preview-viewer canvas {
+  display: block;
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .preview-result-head {
+    font-size: 7px;
+  }
+}
 .new-job-button{margin-top:20px;background:transparent;color:#aaa;border:1px solid #444;padding:12px 15px;font:9px 'DM Mono',monospace;letter-spacing:.1em;cursor:pointer}
 .new-job-button:hover{border-color:#0E3CBD;color:#fff}
 [hidden]{display:none!important}

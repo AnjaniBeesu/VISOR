@@ -220,6 +220,32 @@ def get_frame(job_id: str, frame_name: str) -> FileResponse:
     return FileResponse(path, media_type="image/jpeg")
 
 
+@app.get("/api/jobs/{job_id}/previews/dense-point-cloud")
+def get_dense_point_cloud(job_id: str) -> FileResponse:
+    job = read_job(job_id)
+    artifact = job.get("artifacts", {}).get("dense_point_cloud")
+
+    if artifact != "dense/fused.ply":
+        if job.get("status") in ("queued", "processing"):
+            raise HTTPException(
+                status_code=409,
+                detail="The dense point cloud is not ready yet.",
+            )
+        raise HTTPException(
+            status_code=404,
+            detail="Dense point cloud was not generated.",
+        )
+
+    path = DATA_DIR / job_id / "dense" / "fused.ply"
+    if not path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Dense point cloud artifact is missing.",
+        )
+
+    return FileResponse(path, media_type="application/octet-stream")
+
+
 @app.get("/api/jobs/{job_id}/model")
 def get_model(job_id: str) -> FileResponse:
     job = read_job(job_id)

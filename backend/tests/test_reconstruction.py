@@ -71,7 +71,15 @@ def pipeline(make_job, monkeypatch):
     monkeypatch.setattr(worker, "build_glb", lambda *paths: {"vertices": 3, "triangles": 1, "points": 9})
 
     def start():
-        worker.run_reconstruction(JOB_ID, folder / "source.mp4", folder, main.write_job)
+        state.snapshots = []
+
+        def record_write(job_id, data):
+            main.write_job(job_id, data)
+            state.snapshots.append(json.loads((folder / "job.json").read_text()))
+
+        worker.run_reconstruction(
+            JOB_ID, folder / "source.mp4", folder, record_write
+        )
         return json.loads((folder / "job.json").read_text())
 
     state.start = start
@@ -80,6 +88,11 @@ def pipeline(make_job, monkeypatch):
 
 def test_reconstruction_runs_every_stage_in_order(pipeline):
     job = pipeline.start()
+    preview_update = next(
+        snapshot for snapshot in pipeline.snapshots
+        if snapshot.get("stage") == "Generating surface mesh"
+    )
+    assert preview_update["artifacts"]["dense_point_cloud"] == "dense/fused.ply"
 
     assert pipeline.stages == COLMAP_STAGES
     assert job["status"] == "completed"
@@ -99,7 +112,10 @@ def test_a_failed_stage_stops_the_job(pipeline, stage):
     assert job["status"] == "failed"
     assert job["error"] == f"{stage} broke"
     assert "model" not in job.get("artifacts", {})
-
+    if stage == "poisson_mesher":
+        assert job["artifacts"]["dense_point_cloud"] == "dense/fused.ply"
+    else:
+        assert "dense_point_cloud" not in job.get("artifacts", {})
 
 def test_unusable_video_fails_before_colmap(pipeline, monkeypatch):
     def fail(video, frames):
