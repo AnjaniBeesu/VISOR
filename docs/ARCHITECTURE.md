@@ -44,6 +44,9 @@ The repository currently contains a Vite/Three.js frontend and a FastAPI reconst
 | GET | `/api/jobs/{job_id}` | Read job status, progress, frames, artifacts and error |
 | GET | `/api/jobs/{job_id}/frames/{frame_name}` | Retrieve an extracted JPEG frame |
 | GET | `/api/jobs/{job_id}/model` | Download the completed GLB model |
+| POST | `/api/jobs/{job_id}/output` | Validate and import a completed output package (`.zip` with `manifest.json` and `.glb`) |
+
+See [Output Retrieval](OUTPUT_RETRIEVAL.md) for the output package format, validation rules, and manual Colab-to-VISOR workflow.
 
 The API currently stores job metadata and artifacts on local disk under `VISOR_DATA_DIR`. This is suitable for local experiments, not a horizontally scaled or multi-user production deployment.
 

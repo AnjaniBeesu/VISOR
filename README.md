@@ -92,6 +92,7 @@ The Colab notebook and automated hand-off are not implemented yet. Until they ar
 - `GET /api/jobs/{job_id}` — status, progress, extracted frame names and artifact metadata
 - `GET /api/jobs/{job_id}/frames/{frame_name}` — extracted frame preview
 - `GET /api/jobs/{job_id}/model` — generated GLB when completed
+- `POST /api/jobs/{job_id}/output` — import a validated output package (`.zip` containing `manifest.json` and `.glb`; see [docs/OUTPUT_RETRIEVAL.md](docs/OUTPUT_RETRIEVAL.md))
 
 ## Known limitations
 
