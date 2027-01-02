@@ -83,3 +83,5 @@ When changing a component, document:
 - Any changes to API routes, environment variables or artifact formats.
 
 Do not describe a planned component as implemented until the code exists and has been tested.
+
+See [Reconstruction input packages](RECONSTRUCTION_INPUT_PACKAGE.md) for the versioned transfer format and validation workflow.
