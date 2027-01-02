@@ -38,6 +38,10 @@ def extract_frames(video: Path, frames_dir: Path, counts: dict[str, int] | None 
     """Extract and filter frames, adding what was measured to ``counts``."""
     counts = {} if counts is None else counts
     frames_dir.mkdir(parents=True, exist_ok=True)
+
+    # Remove stale frames from previous extraction runs.
+    for path in frames_dir.glob("frame_*.jpg"):
+        path.unlink(missing_ok=True)
     # Two frames per second is a conservative starting point for handheld walkthrough footage.
     run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(video),
          "-vf", "fps=2,scale='min(1920,iw)':-2", "-q:v", "3",
@@ -64,10 +68,14 @@ def extract_frames(video: Path, frames_dir: Path, counts: dict[str, int] | None 
             continue
         # Remove near-identical consecutive frames while preserving camera coverage.
         thumb = cv2.resize(image, (64, 36))
-        if previous is not None and np.mean(cv2.absdiff(thumb, previous)) < 1.5:
-            duplicate += 1
-            path.unlink(missing_ok=True)
-            continue
+        if previous is not None:
+            # Use signed differences so brightening and dimming work equally.
+            # The median estimates the brightness shift shared by most pixels.
+            delta = thumb.astype(np.int16) - previous
+            if np.mean(np.abs(delta - np.median(delta))) < 1.5:
+                duplicate += 1
+                path.unlink(missing_ok=True)
+                continue
         previous = thumb
         kept.append(path)
     counts.update(rejected_unreadable=unreadable, rejected_blurry=blurry, rejected_duplicate=duplicate)

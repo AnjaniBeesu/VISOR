@@ -29,6 +29,42 @@ def test_upload_saves_the_job_and_queues_it(client, data_dir, queued, monkeypatc
     assert job["error"] is None
 
 
+def test_mp4_upload_saves_the_job_and_queues_it(
+    client, data_dir, queued, monkeypatch
+):
+    monkeypatch.setattr(main, "probe_video", lambda path: VIDEO)
+
+    video_content = b"sample mp4 video data"
+
+    response = client.post(
+        "/api/jobs",
+        files={
+            "video": (
+                "My Room.mp4",
+                video_content,
+                "video/mp4",
+            )
+        },
+    )
+
+    assert response.status_code == 200
+
+    job_id = response.json()["job_id"]
+    folder = data_dir / job_id
+
+    assert (folder / "source.mp4").read_bytes() == video_content
+
+    assert queued == [
+        (
+            main.run_reconstruction,
+            job_id,
+            folder / "source.mp4",
+            folder,
+            main.write_job,
+        )
+    ]
+
+
 def test_upload_without_a_file_is_rejected(client):
     assert client.post("/api/jobs").status_code == 422
 

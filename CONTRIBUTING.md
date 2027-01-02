@@ -24,9 +24,10 @@ npm install
 npm run dev
 ```
 
-Run a production build before submitting frontend changes:
+Run the tests and a production build before submitting frontend changes:
 
 ```bash
+npm test
 npm run build
 ```
 
@@ -84,7 +85,15 @@ A good pull request should:
 
 ## Testing
 
-Run the checks relevant to your change. At minimum, frontend changes should pass `npm run build`. Backend changes should pass the backend unit tests and include reproducible steps for anything the tests do not cover.
+Run the checks relevant to your change. At minimum, frontend changes should pass `npm test` and `npm run build`. Backend changes should pass the backend unit tests and include reproducible steps for anything the tests do not cover.
+
+Run the frontend component tests from the project root, after `npm install`:
+
+```bash
+npm test
+```
+
+They load `index.html` in a simulated browser (jsdom). API replies, WebGL and 3D model files are replaced by stand-ins, so they need no backend, GPU or network. They do not check layout or real 3D rendering, so look at visible changes in a browser too. New tests go in `tests/frontend/`.
 
 Run the backend unit tests with Python 3.10, 3.11 or 3.12:
 
