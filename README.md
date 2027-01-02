@@ -90,6 +90,7 @@ The Colab notebook and automated hand-off are not implemented yet. Until they ar
 - `GET /api/health`
 - `POST /api/jobs` — multipart field `video`
 - `GET /api/jobs/{job_id}` — status, progress, extracted frame names and artifact metadata
+- `GET /api/jobs/{job_id}/report` — [reconstruction quality report](docs/ARCHITECTURE.md#5-reconstruction-quality-report)
 - `GET /api/jobs/{job_id}/frames/{frame_name}` — extracted frame preview
 - `GET /api/jobs/{job_id}/model` — generated GLB when completed
 

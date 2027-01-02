@@ -65,7 +65,7 @@ def pipeline(make_job, monkeypatch):
             raise RuntimeError(f"{command[1]} broke")
 
     monkeypatch.setattr(worker, "run", run)
-    monkeypatch.setattr(worker, "extract_frames", lambda video, frames: [Path("frame_00001.jpg"), Path("frame_00002.jpg")])
+    monkeypatch.setattr(worker, "extract_frames", lambda video, frames, counts: [Path("frame_00001.jpg"), Path("frame_00002.jpg")])
     monkeypatch.setattr(worker.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(worker, "select_best_sparse_model", lambda sparse: sparse / "0")
     monkeypatch.setattr(worker, "build_glb", lambda *paths: {"vertices": 3, "triangles": 1, "points": 9})
@@ -102,7 +102,7 @@ def test_a_failed_stage_stops_the_job(pipeline, stage):
 
 
 def test_unusable_video_fails_before_colmap(pipeline, monkeypatch):
-    def fail(video, frames):
+    def fail(video, frames, counts):
         raise RuntimeError("Not enough frames")
 
     monkeypatch.setattr(worker, "extract_frames", fail)
