@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VISOR reconstruction benchmark manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "samples"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "samples": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "filename", "source", "license", "permitted_use", "width", "height", "fps", "duration_seconds", "seed", "texture", "camera_motion", "translation_m", "scene", "ground_truth", "purpose"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+          "filename": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.mp4$"},
+          "source": {"type": "string", "minLength": 1},
+          "license": {"type": "string", "minLength": 1},
+          "permitted_use": {"type": "string", "minLength": 1},
+          "width": {"const": 1280},
+          "height": {"const": 720},
+          "fps": {"type": "integer", "minimum": 15, "maximum": 60},
+          "duration_seconds": {"type": "integer", "minimum": 30, "maximum": 120},
+          "seed": {"type": "integer", "minimum": 0},
+          "texture": {"enum": ["textured", "uniform"]},
+          "camera_motion": {"enum": ["lateral translation, fixed orientation", "stationary, fixed orientation"]},
+          "translation_m": {"type": "number", "minimum": 0, "maximum": 0.8},
+          "scene": {"type": "string", "minLength": 1},
+          "ground_truth": {"type": "null"},
+          "purpose": {"type": "string", "minLength": 1}
+        },
+        "allOf": [{
+          "if": {"properties": {"camera_motion": {"const": "stationary, fixed orientation"}}},
+          "then": {"properties": {"translation_m": {"const": 0}}},
+          "else": {"properties": {"translation_m": {"exclusiveMinimum": 0}}}
+        }]
+      }
+    }
+  }
+}
