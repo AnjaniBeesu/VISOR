@@ -25,6 +25,20 @@ def run(command: list[str], cwd: Path | None = None, timeout: int | None = None)
         raise RuntimeError(f"Command failed: {' '.join(command[:3])}\n{tail}")
 
 
+def sift_option(command: str, group: str) -> str:
+    """The GPU switch of a COLMAP command.
+
+    COLMAP 4 renamed ``SiftExtraction.use_gpu`` to ``FeatureExtraction.use_gpu``
+    (and the same for matching) and rejects the old name.
+    """
+    new = f"--Feature{group}.use_gpu"
+    try:
+        result = subprocess.run(["colmap", command, "-h"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return new
+    return new if new in f"{result.stdout}\n{result.stderr}" else f"--Sift{group}.use_gpu"
+
+
 def extract_frames(video: Path, frames_dir: Path) -> list[Path]:
     frames_dir.mkdir(parents=True, exist_ok=True)
 
@@ -175,12 +189,12 @@ def run_reconstruction(job_id: str, video: Path, folder: Path, writer: Callable)
         update(job_id, folder, writer, progress=28, stage="Detecting visual features",
                message="Finding and describing visual features in each frame.")
         run(["colmap", "feature_extractor", "--database_path", str(database), "--image_path", str(frames_dir),
-             "--ImageReader.single_camera", "1", "--SiftExtraction.use_gpu", "0", "--SiftExtraction.max_num_features", "8192"], timeout=1800)
+             "--ImageReader.single_camera", "1", sift_option("feature_extractor", "Extraction"), "0", "--SiftExtraction.max_num_features", "8192"], timeout=1800)
 
         update(job_id, folder, writer, progress=38, stage="Matching overlapping frames",
                message="Matching visual features across nearby video frames.")
         run(["colmap", "sequential_matcher", "--database_path", str(database),
-             "--SequentialMatching.overlap", "10", "--SiftMatching.use_gpu", "0"], timeout=1800)
+             "--SequentialMatching.overlap", "10", sift_option("sequential_matcher", "Matching"), "0"], timeout=1800)
 
         update(job_id, folder, writer, progress=50, stage="Estimating camera poses (SfM)",
                message="Estimating camera positions and building the sparse point cloud.")
