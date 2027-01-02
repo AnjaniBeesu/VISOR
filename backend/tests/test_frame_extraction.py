@@ -77,3 +77,23 @@ def test_long_videos_are_thinned_to_180_frames(extract):
     assert kept[0].name == "frame_00001.jpg"
     assert kept[-1].name == "frame_00200.jpg"
     assert names(extract.frames_dir.iterdir()) == names(kept)
+
+
+def test_reused_directory_does_not_keep_stale_frames(extract):
+    kept = extract([sharp() for _ in range(30)])
+    assert len(kept) == 30
+
+    second_kept = extract([sharp() for _ in range(20)])
+    assert len(second_kept) == 20
+    actual_kept = names(second_kept)
+    expected_kept = [f"frame_{n:05d}.jpg" for n in range(1, 21)]
+    assert actual_kept == expected_kept
+    assert names(extract.frames_dir.iterdir()) == expected_kept
+
+
+def test_reused_directory_rejects_insufficient_frames(extract):
+    kept = extract([sharp() for _ in range(30)])
+    assert len(kept) == 30
+
+    with pytest.raises(RuntimeError, match="Not enough frames"):
+        extract([sharp() for _ in range(15)])
