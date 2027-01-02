@@ -1,5 +1,6 @@
 import './style.css';
 import './gallery.js';
+import { disposeModel } from './dispose.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -494,7 +495,9 @@ async function mountModelViewer(url) {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
       controls.dispose();
+      disposeModel(object);
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   } catch (error) {

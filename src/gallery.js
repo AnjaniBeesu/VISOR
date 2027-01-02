@@ -1,6 +1,7 @@
 ﻿import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { disposeModel } from './dispose.js';
 
 const MODEL_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/GlassVaseFlowers/glTF-Binary/GlassVaseFlowers.glb';
 
@@ -66,6 +67,7 @@ let renderer;
 let controls;
 let animationFrame;
 let resizeObserver;
+let model;
 
 function disposeViewer() {
   if (animationFrame) cancelAnimationFrame(animationFrame);
@@ -73,13 +75,17 @@ function disposeViewer() {
 
   if (controls) controls.dispose();
 
+  disposeModel(model);
+
   if (renderer) {
     renderer.dispose();
+    renderer.forceContextLoss();
     renderer.domElement.remove();
   }
 
   renderer = null;
   controls = null;
+  model = null;
 }
 
 async function loadSample() {
@@ -112,6 +118,7 @@ async function loadSample() {
 
     const gltf = await new GLTFLoader().loadAsync(MODEL_URL);
     const object = gltf.scene;
+    model = object;
     const bounds = new THREE.Box3().setFromObject(object);
     const center = bounds.getCenter(new THREE.Vector3());
     const size = bounds.getSize(new THREE.Vector3());
