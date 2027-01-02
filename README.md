@@ -67,15 +67,17 @@ The local CPU container is useful for integration testing, but the current worke
 
 ## Free Colab workflow (manual, experimental)
 
+VISOR includes a manually initiated Google Colab notebook at [colab/VISOR_Colab_Reconstruction.ipynb](colab/VISOR_Colab_Reconstruction.ipynb) and usage guide at [docs/COLAB_WORKFLOW.md](docs/COLAB_WORKFLOW.md).
+
 The intended zero-cost dense-compute workflow is:
 
-1. Prepare a short, steady walkthrough video and a reduced set of overlapping frames.
-2. Open Google Colab and select a GPU runtime only if a free GPU is offered.
-3. Run a VISOR reconstruction notebook to perform the CUDA-enabled COLMAP dense stages.
-4. Export the resulting model as a GLB.
-5. Load that GLB into the VISOR viewer.
+1. Prepare a short, steady walkthrough video.
+2. Open [colab/VISOR_Colab_Reconstruction.ipynb](colab/VISOR_Colab_Reconstruction.ipynb) in Google Colab and select a free **T4 GPU** runtime only if one is available.
+3. Run preflight checks (GPU/CUDA/COLMAP/FFmpeg/Open3D) and execute the checkpointed reconstruction stages.
+4. Download the exported `reconstruction.glb` / `visor-output.zip`.
+5. Load that output into VISOR.
 
-The Colab notebook and automated hand-off are not implemented yet. Until they are added and tested, this is the target workflow—not a currently working one-click feature. Free GPU availability and runtime lifetime are controlled by Colab.
+Free GPU availability and session duration are not guaranteed by Colab, and automated hand-off is not implemented yet. Do not purchase paid Colab plans or compute units.
 
 ## Capture guidance
 
