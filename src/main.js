@@ -3,6 +3,7 @@ import './gallery.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createMeasureTool } from './measure.js';
 
 const slider = document.querySelector('#progressSlider');
 const scene = document.querySelector('#scene');
@@ -471,10 +472,18 @@ async function mountModelViewer(url) {
     controls.target.set(0, 0, 0);
     controls.update();
 
+    const measure = createMeasureTool({
+      canvas: renderer.domElement,
+      camera,
+      object,
+      panel: document.querySelector('#measurePanel')
+    });
+
     const animate = () => {
       frame = requestAnimationFrame(animate);
       controls.update();
       renderer.render(scene3D, camera);
+      measure.update();
     };
 
     animate();
@@ -493,6 +502,7 @@ async function mountModelViewer(url) {
     viewerCleanup = () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
+      measure.dispose();
       controls.dispose();
       renderer.dispose();
       renderer.domElement.remove();
