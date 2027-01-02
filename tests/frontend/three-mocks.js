@@ -36,6 +36,7 @@ class WebGLRenderer {
     this.setSize = vi.fn();
     this.render = vi.fn();
     this.dispose = vi.fn();
+    this.forceContextLoss = vi.fn();
     viewer.renderers.push(this);
   }
 }
