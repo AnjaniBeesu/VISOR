@@ -107,6 +107,8 @@ python -m pytest
 
 FFmpeg, FFprobe, COLMAP and Open3D are replaced by stand-ins in these tests, so they need no GPU, Docker, external tools or sample videos. Passing them does not show that a reconstruction stage works.
 
+`python -m pytest e2e` runs the API with a real video and a fake COLMAP. See [docs/END_TO_END_TESTS.md](docs/END_TO_END_TESTS.md).
+
 For reconstruction changes, report whether you tested:
 - Video validation and frame extraction.
 - COLMAP feature extraction and matching.

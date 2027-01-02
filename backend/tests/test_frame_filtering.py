@@ -24,8 +24,15 @@ class FrameFilteringTests(unittest.TestCase):
         return path
 
     def filter_frames(self):
-        # Supply JPEGs directly so only the FFmpeg invocation is skipped.
-        with patch("app.worker.run"):
+        # Supply JPEGs directly so only the FFmpeg invocation is skipped. The stand-in
+        # writes them back, because extract_frames first deletes old frames.
+        frames = {path: path.read_bytes() for path in self.frames.glob("*.jpg")}
+
+        def ffmpeg(*args, **kwargs):
+            for path, data in frames.items():
+                path.write_bytes(data)
+
+        with patch("app.worker.run", side_effect=ffmpeg):
             return extract_frames(self.frames.parent / "input.mp4", self.frames)
 
     def test_brightness_changes_alone_do_not_count_as_new_views(self):
