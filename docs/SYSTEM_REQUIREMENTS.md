@@ -104,6 +104,37 @@ After starting the API, inspect:
 http://localhost:8000/api/health
 ```
 
-The health endpoint reports whether the API can find COLMAP and FFmpeg executables. It does not verify CUDA availability or prove that dense reconstruction will succeed.
+The health endpoint checks whether the API can find COLMAP, FFmpeg and FFprobe. Hardware checks run separately on demand.
+
+### Local capability report
+
+Run the following in the same Python environment as the worker. It prints JSON without starting the API, uploading a video or running reconstruction.
+
+```bash
+cd backend
+python -m app.capabilities
+```
+
+For a running Compose service, use `docker compose exec visor-api python -m app.capabilities` from the project root. A GPU visible on the host may be hidden inside the container.
+
+| Field | Meaning |
+|---|---|
+| `system` | OS, CPU architecture, logical CPU count and available memory in bytes. Memory uses Linux `MemAvailable` from `/proc/meminfo` and may reflect host memory rather than a container limit. Unavailable fields are `null`. |
+| `tools` | Whether FFmpeg and FFprobe respond to `-version` and COLMAP responds to `-h`. For `cv2`, `numpy` and `open3d`, checks whether Python can locate each module without loading it. |
+| `gpu.nvidia_smi_count` | Number of GPUs listed by `nvidia-smi`, or `null` when the utility is unavailable or the result is unknown. |
+| `gpu.cuda_available` | Whether the CUDA driver initializes and enumerates a device in a separate process. A missing driver or zero devices gives `false`. A failed or inconclusive probe gives `null`. |
+| `colmap.cuda_build` | CUDA support reported in the COLMAP build banner. An unrecognized banner gives `null`. |
+| `colmap.missing_commands` | Worker commands absent from the COLMAP help listing. An empty list means all were found. An unavailable listing gives `null`. |
+
+Each key in `stages` checks its own prerequisites, assuming the inputs for that stage already exist.
+
+| Stage | Checks |
+|---|---|
+| `video_preparation` | FFprobe, FFmpeg, OpenCV and NumPy |
+| `sparse_reconstruction` | COLMAP feature extraction, sequential matching, mapping and model analysis |
+| `dense_stereo` | A visible CUDA device, a CUDA-enabled COLMAP build, image undistortion, PatchMatch stereo and fusion |
+| `mesh_export` | COLMAP Poisson meshing, Open3D and NumPy |
+
+A stage returns `true` when all listed checks pass, `false` when a prerequisite is missing and `null` when a check is inconclusive and none failed. Each subprocess has a five-second timeout. For example, a CPU-only machine can report `sparse_reconstruction: true` and `dense_stereo: false`. The worker still runs the entire pipeline. These checks cannot establish driver compatibility with a specific build, sufficient memory for a video or reconstruction quality.
 
 For the full component and compute flow, see [Architecture](ARCHITECTURE.md). For environment variables, see [Environment Configuration](ENVIRONMENT.md).
